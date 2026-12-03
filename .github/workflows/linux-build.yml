@@ -67,6 +67,7 @@ jobs:
           cp -a media-tools ../deploy-package/.next/standalone/
           ../deploy-package/.next/standalone/media-tools/ffmpeg -version >/dev/null
           ../deploy-package/.next/standalone/media-tools/ffprobe -version >/dev/null
+          cp scripts/science-media-errors.py ../deploy-package/
           cp package.json package-lock.json ../deploy-package/
           printf '%s\n' '${{ github.sha }}' > ../deploy-package/BUILD_COMMIT
           printf '%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > ../deploy-package/BUILD_TIME

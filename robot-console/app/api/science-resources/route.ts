@@ -1,3 +1,4 @@
+import {uploadTrace} from "@/lib/science-failure-log";
 import { NextResponse } from "next/server";
 import {persistOssUpload, readUploadForm, validateOssUpload, validateScienceVideo, discardScienceUpload, OssUploadValidationError} from "@/lib/oss-upload";
 import {authorizeScienceWrite} from "@/lib/science-write-access";
@@ -44,7 +45,8 @@ function isFile(value: FormDataEntryValue | null): value is File {
 }
 
 export async function POST(request: Request) {
-  const denied = await authorizeScienceWrite(request, "create", 10);
+  const trace = uploadTrace(crypto.randomUUID(), "submission");
+  const denied = await authorizeScienceWrite(request, "create", 10, error=>trace.fail(503,"auth_unavailable",error));
   if (denied) return denied;
   const actor = await getFreshSessionUser();
   if (!actor) return NextResponse.json({error: "请先登录"}, {status: 401});
@@ -59,11 +61,13 @@ export async function POST(request: Request) {
   let uploadedDocumentFileName = "";
   try {
     if (request.headers.get("content-type")?.toLowerCase().includes("multipart/form-data")) {
+      trace.step("multipart");
       const form = await readUploadForm(request, 3 * MAX_INLINE_UPLOAD_BYTES + 512 * 1024);
       const value = (key: string) => {
         const field = form.get(key);
         return typeof field === "string" ? field.trim() : "";
       };
+      trace.step("validate");
       const video = form.get("video") ?? form.get("videoFile");
       const poemFile = form.get("file");
       const supportingFile = form.get("supportingFile");
@@ -116,6 +120,7 @@ export async function POST(request: Request) {
         : {};
     }
   } catch (error) {
+    if (request.headers.get("content-type")?.includes("multipart/form-data")) trace.fail(error instanceof OssUploadValidationError ? error.status : 400, undefined, error);
     if (error instanceof OssUploadValidationError) return NextResponse.json({error: error.message}, {status: error.status});
     return NextResponse.json({ error: "请求格式无效" }, { status: 400 });
   }
@@ -129,15 +134,18 @@ export async function POST(request: Request) {
   const resourceInput = { ...validation.value, sourceFile };
   try {
     for (const {file, folder, field} of files) {
-      const uploaded = await persistOssUpload(file, {folder: `science-resources/${folder}`, maxBytes: MAX_INLINE_UPLOAD_BYTES});
+      trace.file(folder,file.size); trace.step("validate");
+      const uploaded = await persistOssUpload(file, {folder: `science-resources/${folder}`, maxBytes: MAX_INLINE_UPLOAD_BYTES, stage:trace.step, observe:trace.observe});
       storedKeys.push(uploaded.key);
       Object.assign(resourceInput, {[field]: uploaded.url});
     }
   } catch (error) {
+    trace.fail(error instanceof OssUploadValidationError ? error.status : 503, undefined, error);
     await cleanup();
     return NextResponse.json({error: error instanceof OssUploadValidationError ? error.message : "附件暂时无法保存，请稍后重试"}, {status: error instanceof OssUploadValidationError ? error.status : 503});
   }
   try {
+    trace.step("db_insert");
     const submission = await prisma.scienceLiteratureSubmission.create({
       data: {
         ownerId: actor.id,
@@ -153,6 +161,7 @@ export async function POST(request: Request) {
       status: 201, headers: {"Cache-Control": "private, no-store"},
     });
   } catch (error) {
+    trace.fail(503,undefined,error);
     await cleanup();
     return persistenceFailureResponse(error, "资料暂时无法保存，请稍后重试");
   }

@@ -14,14 +14,14 @@ function statusMessage(status: number) {
 export function uploadScienceMaterial(file: File, folder: "poems" | "stories" | "supporting" | "covers" | "videos", onProgress: (progress: UploadProgress) => void): Promise<string> {
   const id = crypto.randomUUID();
   if (!file.size || file.size > MAX_SCIENCE_UPLOAD_BYTES) {
-    reportMediaIssue(id, !file.size ? "upload_empty" : "upload_too_large");
+    reportMediaIssue(id, !file.size ? "upload_empty" : "upload_too_large", 0, {folder,bytes:file.size});
     return Promise.reject(new Error(diagnosticMessage(!file.size ? "请选择非空文件" : "每个文件最多 100 MB，请压缩后重试", id)));
   }
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/science-resources/upload");
     xhr.setRequestHeader("X-Science-Upload-Id", id);
-    let settled = false;
+    let settled = false, progress = 0; const started=Date.now();
     let timer: ReturnType<typeof setTimeout>, saving = false;
     const watchdog = (ms: number) => {
       clearTimeout(timer);
@@ -31,19 +31,20 @@ export function uploadScienceMaterial(file: File, folder: "poems" | "stories" | 
       }, ms);
     };
     const finishSending = () => {
-      if (!settled && !saving) {saving = true; onProgress("saving"); watchdog(5 * 60_000);}
+      if (!settled && !saving) {progress=100; saving = true; onProgress("saving"); watchdog(5 * 60_000);}
     };
     xhr.upload.onprogress = e => {
       if (settled || saving) return;
       if (e.lengthComputable && e.total > 0 && e.loaded >= e.total) {finishSending(); return;}
       watchdog(90_000);
+      if (e.lengthComputable && e.total > 0) progress=Math.floor(100*e.loaded/e.total);
       onProgress(e.lengthComputable && e.total > 0 ? Math.floor(100 * e.loaded / e.total) : null);
     };
     xhr.upload.onload = finishSending;
     const fail = (message: string, issue?: MediaIssue, traceId = id) => {
       if (settled) return;
       settled = true; clearTimeout(timer);
-      if (issue) reportMediaIssue(traceId, issue, xhr.status || 0);
+      if (issue) reportMediaIssue(traceId, issue, xhr.status || 0, {folder,bytes:file.size,progress,saving,elapsedMs:Date.now()-started});
       reject(new Error(diagnosticMessage(message, traceId)));
     };
     xhr.onerror = () => fail("网络连接中断，未能确认文件已保存，请检查网络后重试", "upload_network");

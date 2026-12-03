@@ -60,5 +60,5 @@ it("uses the same troubleshooting ID for a gateway error and its best-effort rep
   let id="";
   vi.stubGlobal("XMLHttpRequest",class {status=504;responseText="gateway"; upload={};onload?:()=>void;open(){} setRequestHeader(_:string,v:string){id=v;} getResponseHeader(){return null;} send(){this.onload?.();}});
   await expect(uploadScienceMaterial(new File(["v"],"private.mp4"),"videos",()=>{})).rejects.toThrow(`排查编号：${id}`);
-  expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({id,issue:"gateway_response",status:504});
+  expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({id,issue:"gateway_response",status:504,context:{bytes:1,folder:"videos",elapsedMs:expect.any(Number),progress:0,saving:false}});
 });

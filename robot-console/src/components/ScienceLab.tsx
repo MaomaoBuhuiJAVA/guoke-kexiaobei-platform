@@ -244,9 +244,9 @@ function InlineVideoPlayer({ source, poster, label }: { source: string; poster?:
       aria-label={label}
       src={source}
       onLoadedData={({currentTarget}) => {
-        if (!currentTarget.videoWidth || !currentTarget.videoHeight) setFailed(playbackFailure(true));
+        if (!currentTarget.videoWidth || !currentTarget.videoHeight) setFailed(playbackFailure(true, undefined, currentTarget));
       }}
-      onError={({currentTarget}) => setFailed(playbackFailure(false, currentTarget.error?.code))}
+      onError={({currentTarget}) => setFailed(playbackFailure(false, currentTarget.error?.code, currentTarget))}
     >
       您的浏览器不支持视频播放，请使用下方链接打开。
     </video>

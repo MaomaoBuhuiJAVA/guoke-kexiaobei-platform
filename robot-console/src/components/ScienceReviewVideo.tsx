@@ -6,7 +6,7 @@ import {playbackFailure} from "@/lib/science-media-diagnostics-client";
 export function ScienceReviewVideo({src, label}: {src:string; label:string}) {
   const [error, setError] = useState("");
   return <><video src={src} controls playsInline preload="metadata" aria-label={label}
-    onLoadedData={({currentTarget:v}) => setError(v.videoWidth && v.videoHeight ? "" : playbackFailure(true))}
-    onError={({currentTarget:v}) => setError(playbackFailure(false, v.error?.code))} />
+    onLoadedData={({currentTarget:v}) => setError(v.videoWidth && v.videoHeight ? "" : playbackFailure(true, undefined, v))}
+    onError={({currentTarget:v}) => setError(playbackFailure(false, v.error?.code, v))} />
     {error && <p role="alert">{error}</p>}</>;
 }

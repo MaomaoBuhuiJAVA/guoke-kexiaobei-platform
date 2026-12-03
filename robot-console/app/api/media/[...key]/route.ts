@@ -1,3 +1,4 @@
+import {buildCommit, describeFailure, upstreamRequestId} from "@/lib/science-failure-log";
 import { getSessionUser } from "@/lib/auth";
 import {canReviewSubmissions} from "@/lib/review-access";
 import { prisma } from "@/lib/prisma";
@@ -16,6 +17,11 @@ const mediaTypesByExtension: Record<string, string> = {
   avif: "image/avif", gif: "image/gif", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg",
 };
 
+function logRead(key:string,stage:"lookup"|"oss_read", status:number, error?:unknown, upstreamStatus?:number, requestId?:string|null) {
+  if (!key.startsWith("uploads/science-resources/")) return;
+  const assetId = key.match(/^uploads\/science-resources\/[a-z]+\/([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})-/)?.[1];
+  console.warn(JSON.stringify({event:"science_media_read_failure",version:2,build:buildCommit,stage,status,upstreamStatus,upstreamRequestId:upstreamRequestId(requestId),assetId,detail:error===undefined ? undefined : describeFailure(error)}));
+}
 async function accessFor(entry: Entry, requestUrl: string, requestedKey: string): Promise<"public" | "private" | null> {
   const studentWorkKey = isStudentWorkObjectKey(entry.key);
   if (entry.publicCatalog && !studentWorkKey) return "public";
@@ -68,7 +74,7 @@ async function accessFor(entry: Entry, requestUrl: string, requestedKey: string)
       if (literature) return "private";
     }
     return null;
-  } catch { return null; }
+  } catch (error) { logRead(entry.key,"lookup",404,error); return null; }
 }
 
 function migrationSuffix(value: string) {
@@ -104,6 +110,7 @@ export async function GET(request: Request, context: { params: Promise<{ key: st
     const url = createOssClient().signatureUrl(entry.key, { expires: 60 });
     const upstream = await fetch(url, { headers, cache: "no-store", signal: request.signal });
     if (upstream.status !== 200 && upstream.status !== 206) {
+      logRead(entry.key,"oss_read",upstream.status === 416 ? 416 : 502,undefined,upstream.status,upstream.headers.get("x-oss-request-id"));
       await upstream.body?.cancel();
       return new Response(null, { status: upstream.status === 416 ? 416 : 502, headers: { "Cache-Control": "no-store" } });
     }
@@ -124,7 +131,8 @@ export async function GET(request: Request, context: { params: Promise<{ key: st
     responseHeaders.set("content-type", inlineTypes.test(contentType) ? contentType : "application/octet-stream");
     responseHeaders.set("content-disposition", inlineTypes.test(contentType) ? "inline" : "attachment");
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
-  } catch {
+  } catch (error) {
+    logRead(entry.key,"oss_read",503,error);
     return new Response("Media temporarily unavailable", { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }

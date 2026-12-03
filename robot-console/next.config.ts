@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  env: {GUOKE_DIAGNOSTIC_BUILD: process.env.GITHUB_SHA ?? ""},
   poweredByHeader: false,
   async headers() {
     return [{source: "/:path*", headers: [

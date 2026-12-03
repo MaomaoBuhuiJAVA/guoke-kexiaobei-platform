@@ -1,3 +1,4 @@
+import type {ObserveVideo} from "./science-failure-log";
 import type {UploadStage} from "./science-media-diagnostics";
 import { createOssClient, mediaRouteUrl } from "./oss-media";
 
@@ -7,13 +8,13 @@ export {OssUploadValidationError} from "./upload-error";
 
 /** Also limits chunked bodies whose sender omitted Content-Length. */
 export async function readUploadForm(request: Request, maxBodyBytes: number): Promise<FormData> {
-  if (Number(request.headers.get("content-length")) > maxBodyBytes) throw new OssUploadValidationError("文件超过大小限制", 413);
-  if (!request.body) throw new OssUploadValidationError("上传内容为空");
+  if (Number(request.headers.get("content-length")) > maxBodyBytes) throw new OssUploadValidationError("文件超过大小限制", 413, "size_limit");
+  if (!request.body) throw new OssUploadValidationError("上传内容为空", 400, "empty_file");
   let bytes = 0;
   const body = request.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
       bytes += chunk.byteLength;
-      if (bytes > maxBodyBytes) throw new OssUploadValidationError("文件超过大小限制", 413);
+      if (bytes > maxBodyBytes) throw new OssUploadValidationError("文件超过大小限制", 413, "size_limit");
       controller.enqueue(chunk);
     },
   }));
@@ -38,18 +39,18 @@ function uploadMime(file: File): string {
   if (!declared || declared === "application/octet-stream") {
     if (inferred) return inferred;
   } else if (allowedMime.has(declared) && (!inferred || inferred === canonical || (inferred === "video/webm" && canonical === "audio/webm"))) return canonical;
-  throw new OssUploadValidationError("文件类型不支持或与扩展名不一致");
+  throw new OssUploadValidationError("文件类型不支持或与扩展名不一致", 400, "mime_mismatch");
 }
 
 /** Validate every file before the first object-store side effect. */
 export function validateOssUpload(file: File, maxBytes: number): void {
-  if (!file.name.trim() || !file.size) throw new OssUploadValidationError("请选择有效文件");
-  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || file.size > maxBytes) throw new OssUploadValidationError("文件超过大小限制", 413);
+  if (!file.name.trim() || !file.size) throw new OssUploadValidationError("请选择有效文件", 400, "empty_file");
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || file.size > maxBytes) throw new OssUploadValidationError("文件超过大小限制", 413, "size_limit");
   uploadMime(file);
 }
 
 export function validateScienceVideo(file: File): void {
-  if (!uploadMime(file).startsWith("video/")) throw new OssUploadValidationError("请选择视频文件");
+  if (!uploadMime(file).startsWith("video/")) throw new OssUploadValidationError("请选择视频文件", 400, "not_video");
 }
 
 /** Only newly created keys returned by this request may be rolled back. */
@@ -59,10 +60,10 @@ export async function discardScienceUpload(key: string): Promise<void> {
 }
 
 /** Private objects become readable only when a database record grants access. */
-export async function persistOssUpload(file: File, {folder, maxBytes, stage}: {folder: string; maxBytes: number; stage?: (s: UploadStage) => void}): Promise<{url: string; key: string}> {
+export async function persistOssUpload(file: File, {folder, maxBytes, stage, observe}: {folder: string; maxBytes: number; stage?: (s: UploadStage) => void; observe?: ObserveVideo}): Promise<{url: string; key: string}> {
   if (!/^(?:science-resources\/(?:poems|stories|supporting|covers|videos)|science-resource-covers|student-works\/[a-zA-Z0-9_-]{1,160})$/u.test(folder)) throw new OssUploadValidationError("文件保存路径无效");
-  if (!file.name.trim() || !file.size) throw new OssUploadValidationError("请选择有效文件");
-  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || file.size > maxBytes) throw new OssUploadValidationError("文件超过大小限制", 413);
+  if (!file.name.trim() || !file.size) throw new OssUploadValidationError("请选择有效文件", 400, "empty_file");
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || file.size > maxBytes) throw new OssUploadValidationError("文件超过大小限制", 413, "size_limit");
   const contentType = uploadMime(file);
   const originalName = file.name.replace(/[^a-zA-Z0-9\u4e00-\u9fff._-]/gu, "-").slice(-120) || "upload";
   const scienceVideo = folder.startsWith("science-resources/") && contentType.startsWith("video/");
@@ -73,7 +74,7 @@ export async function persistOssUpload(file: File, {folder, maxBytes, stage}: {f
     await withPlayableScienceVideo(file, maxBytes, localPath => {
       stage?.("oss_put");
       return createOssClient().put(key, localPath, {headers, timeout: 120_000});
-    }, stage);
+    }, stage, observe);
   } else {
     const bytes = Buffer.from(await file.arrayBuffer());
     stage?.("oss_put");
