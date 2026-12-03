@@ -7,6 +7,7 @@ import {ScienceSocialProvider,ResourceSocialBar,RecordScienceView,useScienceSoci
 import {ResourceHeaderBrand} from "./ResourceHeaderBrand";
 import {sortSciencePopularity} from "@/lib/science-social";
 import Link from "next/link";
+import {uploadLabel, type UploadProgress} from "@/lib/science-upload-policy";
 import { uploadScienceMaterial } from "@/lib/science-upload-client";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -200,18 +201,6 @@ function isDirectVideoUrl(value: string) {
   return isPlayableMediaUrl(value);
 }
 
-function videoMimeType(value: string) {
-  try {
-    const pathname = new URL(value, "https://local.invalid").pathname.toLowerCase();
-    if (pathname.endsWith(".webm")) return "video/webm";
-    if (pathname.endsWith(".mov")) return "video/quicktime";
-    if (pathname.endsWith(".m4v")) return "video/x-m4v";
-  } catch {
-    // Invalid URLs are filtered by isDirectVideoUrl before this is used.
-  }
-  return "video/mp4";
-}
-
 function isWechatVideoRedirect(value: string) {
   try {
     return new URL(value).hostname.toLowerCase().endsWith("qr105.cn");
@@ -221,18 +210,18 @@ function isWechatVideoRedirect(value: string) {
 }
 
 function InlineVideoPlayer({ source, poster, label }: { source: string; poster?: string; label: string }) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   if (failed) {
     return (
       <div className="video-resource__error" role="alert">
         <CircleAlert size={22} aria-hidden="true" />
-        <span>视频存储暂时不可用，请稍后重试。</span>
+        <span>{failed}</span>
         <button
           type="button"
           onClick={() => {
-            setFailed(false);
+            setFailed("");
             setAttempt((current) => current + 1);
           }}
         >
@@ -252,9 +241,12 @@ function InlineVideoPlayer({ source, poster, label }: { source: string; poster?:
       preload="metadata"
       poster={poster || undefined}
       aria-label={label}
-      onError={() => setFailed(true)}
+      src={source}
+      onLoadedData={({currentTarget}) => {
+        if (!currentTarget.videoWidth || !currentTarget.videoHeight) setFailed("当前浏览器未能解出画面，请用其他浏览器打开，或联系投稿人重新上传原视频。");
+      }}
+      onError={() => setFailed("无法播放视频，请检查网络或换一个浏览器重试。")}
     >
-      <source src={source} type={videoMimeType(source)} />
       您的浏览器不支持视频播放，请使用下方链接打开。
     </video>
   );
@@ -706,7 +698,7 @@ type MaterialSubmitPayload = {
   poemFile: File | null;
   videoFile: File | null;
   supportingFile: File | null;
-  onUploadProgress: (percentage: number | null) => void;
+  onUploadProgress: (percentage: UploadProgress) => void;
 };
 
 type MaterialSuccessNotice = {
@@ -850,17 +842,19 @@ async function extractVideoFirstFrame(file: File): Promise<File | null> {
 async function uploadMaterialFile(
   file: File,
   folder: Parameters<typeof uploadScienceMaterial>[1],
-  onProgress: (percentage: number | null) => void,
+  onProgress: (percentage: UploadProgress) => void,
 ) {
   return uploadScienceMaterial(file, folder, onProgress);
 }
 
 function ScienceMaterialDialog({
+  error,
   category,
   submitting,
   onClose,
   onSubmit,
 }: {
+  error: string;
   category: MaterialCategory;
   submitting: boolean;
   onClose: () => void;
@@ -873,7 +867,7 @@ function ScienceMaterialDialog({
   const [supportingFile, setSupportingFile] = useState<File | null>(null);
   const [recognizing, setRecognizing] = useState(false);
   const [recognitionNotice, setRecognitionNotice] = useState("");
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress>(null);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -1093,6 +1087,7 @@ function ScienceMaterialDialog({
                   onChange={(event) => setVideoFile(event.target.files?.[0] ?? null)}
                 />
               </label>
+              <small>每段最多 100 MB。上传后会检查画面，必要时转成兼容的 MP4。</small>
             </div>
             <div className="science-material-dialog__upload-field">
               <span>封面图片（可选）</span>
@@ -1120,6 +1115,7 @@ function ScienceMaterialDialog({
             </div>
           </div>
 
+          {error && <p role="alert">{error}</p>}
           <footer className="science-material-dialog__actions">
             <button type="button" className="science-material-dialog__cancel" onClick={onClose} disabled={submitting}>
               取消
@@ -1127,7 +1123,7 @@ function ScienceMaterialDialog({
             <button type="submit" className="science-material-dialog__submit" disabled={submitting || recognizing}>
               {submitting ? <LoaderCircle size={17} className="spin" /> : <Plus size={17} />}
               {submitting
-                ? uploadProgress === null ? "提交中…" : `正在上传 ${uploadProgress}%`
+                ? uploadLabel(uploadProgress)
                 : "提交新材料"}
             </button>
           </footer>
@@ -1517,7 +1513,7 @@ function ScienceLabContent({
                   className="science-material-add"
                   aria-label="添加新材料"
                   title="添加新材料"
-                  onClick={() => selection.category === "科学实验" ? setExperimentUploading(true) : setMaterialCategory(selection.category as MaterialCategory)}
+                  onClick={() => {setResourceNotice(""); if (selection.category === "科学实验") setExperimentUploading(true); else setMaterialCategory(selection.category as MaterialCategory);}}
                 >
                   <Plus size={16} aria-hidden="true" />
                 </button>
@@ -1576,6 +1572,7 @@ function ScienceLabContent({
           <ScienceMaterialDialog
             key={materialCategory}
             category={materialCategory}
+            error={resourceNotice}
             submitting={materialSubmitting}
             onClose={() => {
               if (!materialSubmitting) setMaterialCategory(null);

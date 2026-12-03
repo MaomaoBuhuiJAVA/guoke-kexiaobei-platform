@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: robot-console
@@ -38,6 +38,12 @@ jobs:
       - name: Install Linux dependencies
         run: npm ci --include=dev --ignore-scripts=false
 
+      - name: Prepare self-contained video tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg nasm libx264-dev
+          bash ../ops/package-media-tools.sh media-tools
+
       - name: Run tests
         run: npm test -- --run
 
@@ -58,6 +64,9 @@ jobs:
           cp -a public ../deploy-package/.next/standalone/
           mkdir -p ../deploy-package/.next/standalone/.next/cache
           node scripts/verify-standalone-package.mjs ../deploy-package
+          cp -a media-tools ../deploy-package/.next/standalone/
+          ../deploy-package/.next/standalone/media-tools/ffmpeg -version >/dev/null
+          ../deploy-package/.next/standalone/media-tools/ffprobe -version >/dev/null
           cp package.json package-lock.json ../deploy-package/
           printf '%s\n' '${{ github.sha }}' > ../deploy-package/BUILD_COMMIT
           printf '%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > ../deploy-package/BUILD_TIME

@@ -11,12 +11,12 @@ it("uploads through the website, reports progress and returns the durable media 
     onload?: () => void; open = open; timeout = 0;
     send(value: FormData) {form = value; this.upload.onprogress?.({lengthComputable: true, loaded: 5, total: 10}); this.upload.onprogress?.({lengthComputable: true, loaded: 10, total: 10}); this.onload?.();}
   });
-  const progress: Array<number | null> = [];
+  const progress: Array<number | null | "saving"> = [];
   const result = await uploadScienceMaterial(new File(["poem"], "poem.txt", {type: "text/plain"}), "poems", value => progress.push(value));
   expect(open).toHaveBeenCalledWith("POST", "/api/science-resources/upload");
   expect(form?.get("folder")).toBe("poems");
   expect(form?.get("file")).toBeInstanceOf(File);
-  expect(progress).toEqual([0, 50, 99, 100]);
+  expect(progress).toEqual([0, 50, "saving", 100]);
   expect(result).toBe("/api/media/uploads/science-resources/poems/poem.txt");
 });
 
@@ -33,4 +33,23 @@ it.each(["null", "[]", "{", JSON.stringify({url: "https://other.example/upload.p
     open() {} send() {this.onload?.();}
   });
   await expect(uploadScienceMaterial(new File(["poem"], "poem.txt"), "poems", () => {})).rejects.toThrow("文件暂时无法上传");
+});
+it("rejects oversized files before opening a network request", async () => {
+  await expect(uploadScienceMaterial({size: 100*1024*1024 + 1} as File, "videos", () => {})).rejects.toThrow("最多 100 MB");
+});
+it.each([[413,"文件大小"],[504,"超时"]])("shows the gateway failure for an HTML %s response", async (status, message) => {
+  vi.stubGlobal("XMLHttpRequest", class {status=status; responseText="<html>gateway</html>"; upload={}; onload?:()=>void; open(){} send(){this.onload?.();}});
+  await expect(uploadScienceMaterial(new File(["video"], "a.mp4"), "videos", () => {})).rejects.toThrow(message as string);
+});
+it("continues past three minutes while data is moving, then bounds the server wait", async () => {
+  vi.useFakeTimers();
+  try {
+    let xhr!: Fake;
+    class Fake {upload: {onprogress?: (e: {lengthComputable:boolean;loaded:number;total:number})=>void;onload?:()=>void}={}; open(){} send(){xhr=this;} abort(){} }
+    vi.stubGlobal("XMLHttpRequest",Fake);
+    const progress=vi.fn(), promise=uploadScienceMaterial(new File(["v"],"v.mp4"),"videos",progress);
+    for(let i=1;i<=4;i++) {vi.advanceTimersByTime(60_000); xhr.upload.onprogress?.({lengthComputable:true,loaded:i,total:5});}
+    xhr.upload.onload?.(); expect(progress).toHaveBeenLastCalledWith("saving");
+    vi.advanceTimersByTime(300_000); await expect(promise).rejects.toThrow("处理文件超时");
+  } finally {vi.useRealTimers();}
 });

@@ -4,6 +4,7 @@ import {createPortal} from "react-dom";
 import {LoaderCircle,Upload,X} from "lucide-react";
 import type {ExperimentInput} from "@/lib/science-experiment";
 import {EXPERIMENT_FIELDS} from "@/lib/experiment-fields";
+import {uploadLabel, type UploadProgress} from "@/lib/science-upload-policy";
 import {uploadScienceMaterial} from "@/lib/science-upload-client";
 import styles from "./ExperimentSubmit.module.css";
 const subscribe=()=>()=>{};
@@ -13,7 +14,7 @@ const serverSnapshot=()=>false;
 export function ExperimentSubmitDialog({onClose,onSubmitted}:{onClose:()=>void;onSubmitted:(title:string)=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   const mounted=useSyncExternalStore(subscribe,clientSnapshot,serverSnapshot);
-  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[progress,setProgress]=useState<number|null>(null);
+  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[progress,setProgress]=useState<UploadProgress>(null);
   const [images,setImages]=useState<Array<{file:File;caption:string}>>([]);
   useEffect(()=>{if(!mounted)return;dialog.current?.showModal();const previous=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=previous;};},[mounted]);
   async function submit(event:FormEvent<HTMLFormElement>){
@@ -60,7 +61,7 @@ export function ExperimentSubmitDialog({onClose,onSubmitted}:{onClose:()=>void;o
         {images.map((image,index)=><div className={styles.step} key={index}><span>步骤图 {index+1} · {image.file.name}</span><input aria-label={`步骤图${index+1}说明`} value={image.caption} maxLength={200} placeholder="这一步的说明" onChange={event=>setImages(current=>current.map((item,i)=>i===index?{...item,caption:event.target.value}:item))}/><div><button type="button" disabled={index===0} onClick={()=>setImages(current=>{const next=[...current];[next[index-1],next[index]]=[next[index],next[index-1]];return next;})}>上移</button><button type="button" onClick={()=>setImages(current=>current.filter((_,i)=>i!==index))}>移除</button></div></div>)}
       </fieldset>
       {error&&<p role="alert" className={styles.error}>{error}</p>}
-      <footer className={styles.footer}><button type="button" disabled={busy} onClick={onClose}>取消</button><button type="submit" disabled={busy} className={styles.primary}>{busy?<LoaderCircle size={16}/>:<Upload size={16}/>} {busy?progress===null?"提交中…":`上传中 ${progress}%`:"提交审核"}</button></footer>
+      <footer className={styles.footer}><button type="button" disabled={busy} onClick={onClose}>取消</button><button type="submit" disabled={busy} className={styles.primary}>{busy?<LoaderCircle size={16}/>:<Upload size={16}/>} {busy?uploadLabel(progress):"提交审核"}</button></footer>
     </form>
   </dialog>,document.body);
 }

@@ -1,11 +1,11 @@
+import {MAX_SCIENCE_UPLOAD_BYTES as MAX_UPLOAD_BYTES} from "@/lib/science-upload-policy";
 import {authorizeScienceWrite} from "@/lib/science-write-access";
 import { NextResponse } from "next/server";
 import { checkPublicRateLimit } from "@/lib/public-rate-limit";
 import { persistOssUpload, readUploadForm, OssUploadValidationError, validateScienceVideo } from "@/lib/oss-upload";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
-const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+export const maxDuration = 300;
 const folders = new Set(["poems", "stories", "supporting", "covers", "videos"]);
 
 export async function POST(request: Request) {

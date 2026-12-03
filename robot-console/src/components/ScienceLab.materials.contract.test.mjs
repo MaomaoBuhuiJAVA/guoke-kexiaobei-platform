@@ -38,7 +38,7 @@ test("offers an optional cover-image upload and includes it in the material subm
 test("uploads files through the server-side OSS endpoint before submitting for review", () => {
   assert.match(component, /import \{ uploadScienceMaterial \} from "@\/lib\/science-upload-client"/);
   assert.match(uploadClient, /xhr\.open\("POST", "\/api\/science-resources\/upload"\)/);
-  assert.match(uploadClient, /xhr\.timeout = 180_000/);
+  assert.match(uploadClient, /xhr\.upload\.onload = finishSending/);
   assert.match(component, /uploadMaterialFile\(videoFile, category === "科学故事" \? "stories" : "videos", onUploadProgress\)/);
   assert.match(component, /科学诗视频（可选）/);
   assert.match(component, /requestBody\.set\("videoUrl", videoUrl\)/);

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const driver = vi.hoisted(() => ({put: vi.fn()}));
 vi.mock("ali-oss", () => ({default: class {put = driver.put;}}));
+vi.mock("./science-video", () => ({withPlayableScienceVideo: async (_file: File, _limit: number, save: (path: string) => Promise<unknown>) => save("validated.mp4")}));
 import { persistOssUpload, readUploadForm } from "./oss-upload";
 
 beforeEach(() => {
@@ -26,11 +27,13 @@ it("preserves an approved media MIME type when the browser has no filename exten
 
 it.each([
   ["activity.m4v", "video/x-m4v", "video/mp4"],
-  ["activity.avi", "video/avi", "video/x-msvideo"],
-  ["activity.avi", "video/msvideo", "video/x-msvideo"],
+  ["activity.avi", "video/avi", "video/mp4"],
+  ["activity.avi", "video/msvideo", "video/mp4"],
 ])("accepts a browser video MIME alias for %s", async (name, type, canonical) => {
   const result = await persistOssUpload(new File(["video"], name, {type}), {folder: "science-resources/stories", maxBytes: 100});
   expect(result.url).toMatch(/^\/api\/media\/uploads\/science-resources\/stories\//u);
+  expect(result.url).toMatch(/\.mp4$/u);
+  expect(driver.put.mock.calls[0][1]).toBe("validated.mp4");
   expect(driver.put.mock.calls[0][2].headers["Content-Type"]).toBe(canonical);
 });
 

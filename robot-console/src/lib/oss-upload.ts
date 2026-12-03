@@ -1,8 +1,8 @@
 import { createOssClient, mediaRouteUrl } from "./oss-media";
 
-export class OssUploadValidationError extends Error {
-  constructor(message: string, public readonly status = 400) {super(message); this.name = "OssUploadValidationError";}
-}
+import {withPlayableScienceVideo} from "./science-video";
+import {OssUploadValidationError} from "./upload-error";
+export {OssUploadValidationError} from "./upload-error";
 
 /** Also limits chunked bodies whose sender omitted Content-Length. */
 export async function readUploadForm(request: Request, maxBodyBytes: number): Promise<FormData> {
@@ -63,10 +63,15 @@ export async function persistOssUpload(file: File, {folder, maxBytes}: {folder: 
   if (!file.name.trim() || !file.size) throw new OssUploadValidationError("请选择有效文件");
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || file.size > maxBytes) throw new OssUploadValidationError("文件超过大小限制", 413);
   const contentType = uploadMime(file);
-  const name = file.name.replace(/[^a-zA-Z0-9\u4e00-\u9fff._-]/gu, "-").slice(-120) || "upload";
+  const originalName = file.name.replace(/[^a-zA-Z0-9\u4e00-\u9fff._-]/gu, "-").slice(-120) || "upload";
+  const scienceVideo = folder.startsWith("science-resources/") && contentType.startsWith("video/");
+  const name = scienceVideo ? `${originalName.replace(/\.[^.]*$/u, "") || "video"}.mp4` : originalName;
   const key = `uploads/${folder}/${crypto.randomUUID()}-${name}`;
-  await createOssClient().put(key, Buffer.from(await file.arrayBuffer()), {
-    headers: {"Content-Type": contentType, "x-oss-object-acl": "private", "x-oss-forbid-overwrite": "true"},
-  });
+  const headers = {"Content-Type": scienceVideo ? "video/mp4" : contentType, "x-oss-object-acl": "private", "x-oss-forbid-overwrite": "true"};
+  if (scienceVideo) {
+    await withPlayableScienceVideo(file, maxBytes, localPath => createOssClient().put(key, localPath, {headers, timeout: 120_000}));
+  } else {
+    await createOssClient().put(key, Buffer.from(await file.arrayBuffer()), {headers});
+  }
   return {url: mediaRouteUrl(key), key};
 }
