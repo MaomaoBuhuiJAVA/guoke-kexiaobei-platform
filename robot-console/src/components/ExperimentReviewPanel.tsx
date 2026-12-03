@@ -1,6 +1,7 @@
 "use client";
 /* Reviewer-authorized private uploads use same-origin media routes. */
 /* eslint-disable @next/next/no-img-element */
+import {ScienceReviewVideo} from "./ScienceReviewVideo";
 import Link from "next/link";
 import {useCallback,useEffect,useRef,useState} from "react";
 import type {ExperimentInput} from "@/lib/science-experiment";
@@ -40,7 +41,7 @@ export function ExperimentReviewPanel({reviewerName}:{reviewerName:string}){
       {selected.payload.description&&<p>{selected.payload.description}</p>}{EXPERIMENT_FIELDS.map(([key,label])=><section key={key}><h3>{label}</h3><p className={styles.text}>{selected.payload[key]}</p></section>)}
       {selected.payload.coverUrl&&<section><h3>封面</h3><img src={selected.payload.coverUrl} alt="实验封面"/></section>}
       {selected.payload.stepImages.map((image,index)=><figure key={index}><img src={image.url} alt={`步骤图${index+1}`}/><figcaption>步骤图{index+1} · {image.caption}</figcaption></figure>)}
-      {selected.payload.videoUrl&&<video src={selected.payload.videoUrl} controls playsInline preload="metadata" aria-label="实验视频"/>}
+      {selected.payload.videoUrl&&<ScienceReviewVideo key={selected.payload.videoUrl} src={selected.payload.videoUrl} label="实验视频"/>}
       {selected.payload.documentUrl&&<a href={selected.payload.documentUrl} target="_blank" rel="noopener noreferrer">打开教案 / 原稿：{selected.payload.documentName}</a>}
       {selected.status==="PENDING"?<><label>审核意见（退回时必填）<textarea value={note} disabled={busy} maxLength={2000} onChange={event=>setNote(event.target.value)} rows={4}/></label>{error&&<p role="alert" className={styles.error}>{error}</p>}<footer><button type="button" disabled={busy} onClick={()=>void decide("reject")}>退回修改</button><button className={styles.primary} type="button" disabled={busy} onClick={()=>void decide("approve")}>{busy?"保存中…":"通过并公开"}</button></footer></>:<section><h3>审核记录 · {labels[selected.status]}</h3><p>审核人：{selected.reviewer?.name||"未记录"}</p><p>{selected.reviewNote||"未填写审核意见"}</p>{selected.publishedItemId&&<Link href={`/lab?item=${selected.publishedItemId}`}>查看已发布实验卡片</Link>}</section>}
     </>}</dialog>

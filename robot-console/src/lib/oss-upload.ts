@@ -1,3 +1,4 @@
+import type {UploadStage} from "./science-media-diagnostics";
 import { createOssClient, mediaRouteUrl } from "./oss-media";
 
 import {withPlayableScienceVideo} from "./science-video";
@@ -58,7 +59,7 @@ export async function discardScienceUpload(key: string): Promise<void> {
 }
 
 /** Private objects become readable only when a database record grants access. */
-export async function persistOssUpload(file: File, {folder, maxBytes}: {folder: string; maxBytes: number}): Promise<{url: string; key: string}> {
+export async function persistOssUpload(file: File, {folder, maxBytes, stage}: {folder: string; maxBytes: number; stage?: (s: UploadStage) => void}): Promise<{url: string; key: string}> {
   if (!/^(?:science-resources\/(?:poems|stories|supporting|covers|videos)|science-resource-covers|student-works\/[a-zA-Z0-9_-]{1,160})$/u.test(folder)) throw new OssUploadValidationError("文件保存路径无效");
   if (!file.name.trim() || !file.size) throw new OssUploadValidationError("请选择有效文件");
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || file.size > maxBytes) throw new OssUploadValidationError("文件超过大小限制", 413);
@@ -69,9 +70,14 @@ export async function persistOssUpload(file: File, {folder, maxBytes}: {folder: 
   const key = `uploads/${folder}/${crypto.randomUUID()}-${name}`;
   const headers = {"Content-Type": scienceVideo ? "video/mp4" : contentType, "x-oss-object-acl": "private", "x-oss-forbid-overwrite": "true"};
   if (scienceVideo) {
-    await withPlayableScienceVideo(file, maxBytes, localPath => createOssClient().put(key, localPath, {headers, timeout: 120_000}));
+    await withPlayableScienceVideo(file, maxBytes, localPath => {
+      stage?.("oss_put");
+      return createOssClient().put(key, localPath, {headers, timeout: 120_000});
+    }, stage);
   } else {
-    await createOssClient().put(key, Buffer.from(await file.arrayBuffer()), {headers});
+    const bytes = Buffer.from(await file.arrayBuffer());
+    stage?.("oss_put");
+    await createOssClient().put(key, bytes, {headers});
   }
   return {url: mediaRouteUrl(key), key};
 }

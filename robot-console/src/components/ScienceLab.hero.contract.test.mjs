@@ -175,7 +175,7 @@ test("only embeds direct video URLs and keeps QR redirects as links", () => {
   assert.match(component, /const isPlayableVideo = Boolean\(videoUrl && isDirectVideoUrl\(videoUrl\)\)/);
   assert.match(component, /function InlineVideoPlayer\([\s\S]*?<video/);
   assert.match(component, /\{isPlayableVideo \? \([\s\S]*?<InlineVideoPlayer/);
-  assert.match(component, /onError=\{\(\) => setFailed\("无法播放视频/);
+  assert.match(component, /onError=\{\(\{currentTarget\}\) => setFailed\(playbackFailure\(false, currentTarget.error\?\.code/);
   assert.match(component, /\{videoUrl \? \([\s\S]*?className="video-link"/);
   assert.match(component, /isWechatVideoRedirect\(videoUrl\) \? "在微信中打开"/);
 });

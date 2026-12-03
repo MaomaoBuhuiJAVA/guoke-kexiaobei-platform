@@ -8,6 +8,7 @@ import {ResourceHeaderBrand} from "./ResourceHeaderBrand";
 import {sortSciencePopularity} from "@/lib/science-social";
 import Link from "next/link";
 import {uploadLabel, type UploadProgress} from "@/lib/science-upload-policy";
+import {playbackFailure} from "@/lib/science-media-diagnostics-client";
 import { uploadScienceMaterial } from "@/lib/science-upload-client";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -243,9 +244,9 @@ function InlineVideoPlayer({ source, poster, label }: { source: string; poster?:
       aria-label={label}
       src={source}
       onLoadedData={({currentTarget}) => {
-        if (!currentTarget.videoWidth || !currentTarget.videoHeight) setFailed("当前浏览器未能解出画面，请用其他浏览器打开，或联系投稿人重新上传原视频。");
+        if (!currentTarget.videoWidth || !currentTarget.videoHeight) setFailed(playbackFailure(true));
       }}
-      onError={() => setFailed("无法播放视频，请检查网络或换一个浏览器重试。")}
+      onError={({currentTarget}) => setFailed(playbackFailure(false, currentTarget.error?.code))}
     >
       您的浏览器不支持视频播放，请使用下方链接打开。
     </video>

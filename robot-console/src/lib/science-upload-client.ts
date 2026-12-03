@@ -1,3 +1,5 @@
+import {diagnosticMessage, reportMediaIssue} from "./science-media-diagnostics-client";
+import {isDiagnosticId, type MediaIssue} from "./science-media-diagnostics";
 import {MAX_SCIENCE_UPLOAD_BYTES, type UploadProgress} from "./science-upload-policy";
 
 function statusMessage(status: number) {
@@ -10,42 +12,57 @@ function statusMessage(status: number) {
 
 /** Browser transfer and server persistence are distinct phases. Never retry a POST blindly. */
 export function uploadScienceMaterial(file: File, folder: "poems" | "stories" | "supporting" | "covers" | "videos", onProgress: (progress: UploadProgress) => void): Promise<string> {
-  if (!file.size || file.size > MAX_SCIENCE_UPLOAD_BYTES) return Promise.reject(new Error(!file.size ? "请选择非空文件" : "每个文件最多 100 MB，请压缩后重试"));
+  const id = crypto.randomUUID();
+  if (!file.size || file.size > MAX_SCIENCE_UPLOAD_BYTES) {
+    reportMediaIssue(id, !file.size ? "upload_empty" : "upload_too_large");
+    return Promise.reject(new Error(diagnosticMessage(!file.size ? "请选择非空文件" : "每个文件最多 100 MB，请压缩后重试", id)));
+  }
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/science-resources/upload");
+    xhr.setRequestHeader("X-Science-Upload-Id", id);
+    let settled = false;
     let timer: ReturnType<typeof setTimeout>, saving = false;
     const watchdog = (ms: number) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        reject(new Error(saving ? "服务器处理文件超时，请压缩视频后重试" : "上传长时间没有进展，请检查网络后重试"));
+        fail(saving ? "服务器处理文件超时，请压缩视频后重试" : "上传长时间没有进展，请检查网络后重试", saving ? "save_timeout" : "transfer_stalled");
         xhr.abort();
       }, ms);
     };
     const finishSending = () => {
-      if (!saving) {saving = true; onProgress("saving"); watchdog(5 * 60_000);}
+      if (!settled && !saving) {saving = true; onProgress("saving"); watchdog(5 * 60_000);}
     };
     xhr.upload.onprogress = e => {
-      if (saving) return;
+      if (settled || saving) return;
       if (e.lengthComputable && e.total > 0 && e.loaded >= e.total) {finishSending(); return;}
       watchdog(90_000);
       onProgress(e.lengthComputable && e.total > 0 ? Math.floor(100 * e.loaded / e.total) : null);
     };
     xhr.upload.onload = finishSending;
-    const fail = (message: string) => {clearTimeout(timer); reject(new Error(message));};
-    xhr.onerror = () => fail("网络连接中断，未能确认文件已保存，请检查网络后重试");
-    xhr.onabort = () => fail("上传已取消");
+    const fail = (message: string, issue?: MediaIssue, traceId = id) => {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      if (issue) reportMediaIssue(traceId, issue, xhr.status || 0);
+      reject(new Error(diagnosticMessage(message, traceId)));
+    };
+    xhr.onerror = () => fail("网络连接中断，未能确认文件已保存，请检查网络后重试", "upload_network");
+    xhr.onabort = () => fail("上传已取消", "upload_cancelled");
     xhr.onload = () => {
+      if (settled) return;
       clearTimeout(timer);
       let result: {url?: unknown; error?: unknown} | null = null;
       try {result = JSON.parse(xhr.responseText);} catch { /* Gateways can return HTML. */ }
       if (xhr.status < 200 || xhr.status >= 300 || typeof result?.url !== "string" || !result.url.startsWith("/api/media/uploads/science-resources/")) {
-        fail(typeof result?.error === "string" ? result.error : statusMessage(xhr.status)); return;
+        const responseId = xhr.getResponseHeader("X-Science-Upload-Id");
+        fail(typeof result?.error === "string" ? result.error : statusMessage(xhr.status),
+          xhr.status >= 200 && xhr.status < 300 ? "invalid_response" : isDiagnosticId(responseId) ? undefined : "gateway_response",
+          isDiagnosticId(responseId) ? responseId : id); return;
       }
-      onProgress(100); resolve(result.url);
+      settled = true; onProgress(100); resolve(result.url);
     };
     const form = new FormData(); form.set("file", file); form.set("folder", folder);
     onProgress(0); watchdog(90_000);
-    try {xhr.send(form);} catch {fail("无法开始上传，请检查网络后重试");}
+    try {xhr.send(form);} catch {fail("无法开始上传，请检查网络后重试", "upload_start_failed");}
   });
 }

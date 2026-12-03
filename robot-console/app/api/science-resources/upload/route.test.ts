@@ -46,3 +46,23 @@ it("does not expose credentials when OSS fails", async () => {
   expect(response.status).toBe(503);
   expect(await response.text()).not.toContain("oss-secret");
 });
+
+it("correlates a storage error using safe fields only", async () => {
+  const id = crypto.randomUUID();
+  const log = vi.spyOn(console,"warn").mockImplementation(() => {});
+  try {
+    driver.put.mockRejectedValue(Object.assign(new Error("oss-secret"),{code:"AccessDenied"}));
+    const req=request(new File(["abc"], "private-title.txt", {type:"text/plain"})); req.headers.set("X-Science-Upload-Id",id);
+    const response=await POST(req);
+    expect(response.headers.get("X-Science-Upload-Id")).toBe(id);
+    expect(JSON.parse(log.mock.calls[0][0])).toEqual({event:"science_upload_failure",id,stage:"oss_put",reason:"AccessDenied",status:503,elapsedMs:expect.any(Number),folder:"poems",bytes:3});
+  } finally {log.mockRestore();}
+});
+it("replaces an invalid ID and distinguishes multipart failures", async () => {
+  const log=vi.spyOn(console,"warn").mockImplementation(()=>{});
+  try {
+    const r=await POST(new Request("http://localhost/upload",{method:"POST",headers:{"X-Science-Upload-Id":"private-id"},body:"invalid"}));
+    expect(r.status).toBe(400); expect(r.headers.get("X-Science-Upload-Id")).not.toBe("private-id");
+    expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({stage:"multipart",id:r.headers.get("X-Science-Upload-Id")});
+  } finally {log.mockRestore();}
+});

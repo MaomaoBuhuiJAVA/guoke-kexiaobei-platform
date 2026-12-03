@@ -1,6 +1,7 @@
 "use client";
 /* Reviewer-only covers may use authenticated media routes. */
 /* eslint-disable @next/next/no-img-element */
+import {ScienceReviewVideo} from "./ScienceReviewVideo";
 import Link from "next/link";
 import {useCallback, useEffect, useRef, useState} from "react";
 import type {ReviewFilter, ReviewStatus} from "@/lib/review-types";
@@ -116,7 +117,7 @@ export function LiteratureReviewPanel({category, reviewerName}: {category: Scien
         <p>{content.ageLabel} · {content.topic} · {content.author}</p>
         {content.body && <section><h3>{category === "科学诗" ? "科学诗正文" : "内容简介 / 教学提示"}</h3><p className={styles.text}>{content.body}</p></section>}
         {content.coverUrl && <section><h3>封面</h3><img src={content.coverUrl} alt="投稿封面" /></section>}
-        {content.videoUrl && <section><h3>视频</h3><video src={content.videoUrl} controls playsInline preload="metadata" aria-label="投稿视频" /><p><a href={content.videoUrl} target="_blank" rel="noopener noreferrer">打开视频</a></p></section>}
+        {content.videoUrl && <section><h3>视频</h3><ScienceReviewVideo key={content.videoUrl} src={content.videoUrl} label="投稿视频" /><p><a href={content.videoUrl} target="_blank" rel="noopener noreferrer">打开视频</a></p></section>}
         {(content.documentUrl || content.supportingUrl) && <section><h3>附件</h3><ul>
           {content.documentUrl && <li><a href={content.documentUrl} target="_blank" rel="noopener noreferrer">{content.documentName || "原稿"}</a></li>}
           {content.supportingUrl && <li><a href={content.supportingUrl} target="_blank" rel="noopener noreferrer">{content.supportingName || "补充材料"}</a></li>}
