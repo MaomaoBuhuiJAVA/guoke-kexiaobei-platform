@@ -255,7 +255,7 @@ export function AuthPanel({ initialUser, initialMode = "login", returnTo, smsAva
                 <span className={styles.role}><ShieldCheck size={13} aria-hidden="true" />{user.role === "ADMIN" ? "管理员" : user.accountType === "TEACHER" ? "老师" : user.accountType === "PARENT" ? "家长" : "用户"}</span>
               </div>
             )}
-            {user?.role === "USER" && mode === "account" && <p className={styles.helpNote}>{user.identityVerified ? "身份已开通，可以提交作品。作品需经园方审核后展示。" : "欢迎加入！你可以浏览公开资源、体验 AI。本园家长投稿需联系园方完成身份核验。"}</p>}
+            {user?.role === "USER" && mode === "account" && <p className={styles.helpNote}>欢迎加入！你可以浏览科学资源、体验 AI。</p>}
 
             {mode === "account" ? (
               <div className={styles.accountActions}>
@@ -309,7 +309,7 @@ export function AuthPanel({ initialUser, initialMode = "login", returnTo, smsAva
                     <Field icon={LockKeyhole} label="新密码" name="newPassword" placeholder="设置新密码，至少 8 位" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={8} maxLength={72} required value={form.newPassword} onChange={(event) => update("newPassword", event.target.value)} />
                   </>}
                   {isLoginMode && <div className={styles.helpRow}><button className={styles.helpButton} type="button" onClick={() => changeMode("register")}>注册账号</button><button className={styles.helpButton} type="button" onClick={() => changeMode("reset")}>忘记密码了？</button></div>}
-                  {isRegister && form.accountType === "TEACHER" && <p className={styles.helpNote}>老师需凭园方提供的注册码加入，投稿作品经审核后展示。</p>}
+                  {isRegister && form.accountType === "TEACHER" && <p className={styles.helpNote}>老师需凭园方提供的注册码加入，科学资源投稿经审核后展示。</p>}
                   {requiresPolicyConsent && <label className={styles.policyConsent}>
                     <input name="acceptedPolicies" type="checkbox" checked={acceptedPolicies} onChange={(event) => { setAcceptedPolicies(event.target.checked); setFeedback(null); }} />
                     <span className={styles.policyCheckbox} aria-hidden="true">{acceptedPolicies ? "✓" : ""}</span>

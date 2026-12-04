@@ -69,7 +69,6 @@ import {
 const labNavItems: GooeyNavItem[] = [
   { key: "overview", label: "科小贝首页", href: "/" },
   { key: "lab", label: "科小贝资源库", href: "/lab" },
-  { key: "works", label: "作品展示", href: "/works" },
   { key: "games", label: "科学乐园", href: "/games" },
 ];
 

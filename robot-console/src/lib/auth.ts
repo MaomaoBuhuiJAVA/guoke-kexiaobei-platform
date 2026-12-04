@@ -151,6 +151,17 @@ export async function requireAdmin() {
   return user;
 }
 
+/** Only for the read-only account directory. Never use reviewer privileges here. */
+export async function getAccountDirectoryAccess() {
+  if (!hasSecureAdminSecret()) return null;
+  const user = await getSessionUser();
+  if (user) {
+    return user.role === "ADMIN" && user.phone === ADMIN_PHONE ? {user, viaSmsGate: false} : "forbidden" as const;
+  }
+  const smsAdmin = await getAdminSmsSession();
+  return smsAdmin ? {user: smsAdmin, viaSmsGate: true} : null;
+}
+
 export async function getFreshSessionUser(): Promise<SessionUser | null> {
   return getSessionUser();
 }

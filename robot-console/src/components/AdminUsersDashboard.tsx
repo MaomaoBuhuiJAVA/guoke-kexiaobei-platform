@@ -1,6 +1,7 @@
 "use client";
 
 import {useCallback, useEffect, useState} from "react";
+import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {ChevronLeft, ChevronRight, Clock3, LogOut, Search, ShieldCheck, Users} from "lucide-react";
 import styles from "./AdminUsers.module.css";
@@ -13,7 +14,7 @@ function formatDate(value: string | null) {
   return new Intl.DateTimeFormat("zh-CN", {year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false}).format(new Date(value));
 }
 
-export function AdminUsersDashboard({adminName}: {adminName: string}) {
+export function AdminUsersDashboard({adminName, viaSmsGate}: {adminName: string; viaSmsGate: boolean}) {
   const router = useRouter();
   const [data, setData] = useState<UserResponse | null>(null);
   const [query, setQuery] = useState("");
@@ -50,7 +51,7 @@ export function AdminUsersDashboard({adminName}: {adminName: string}) {
     <div className={styles.dashboard}>
       <header className={styles.topbar}>
         <div className={styles.brand}><span className={styles.brandIcon}><ShieldCheck size={20} aria-hidden="true" /></span><span>管理后台</span><span className={styles.divider} /><span className={styles.muted}>用户账号</span></div>
-        <div className={styles.adminTools}><span className={styles.adminIdentity}>{adminName} · 管理员</span><button type="button" className={styles.iconButton} title="退出管理员验证" aria-label="退出管理员验证" onClick={logout}><LogOut size={17} /></button></div>
+        <div className={styles.adminTools}><span className={styles.adminIdentity}>{adminName} · 管理员</span>{viaSmsGate ? <button type="button" className={styles.iconButton} title="退出管理员验证" aria-label="退出管理员验证" onClick={logout}><LogOut size={17} /></button> : <Link href="/lab">返回资源库</Link>}</div>
       </header>
       <section className={styles.content}>
         <div className={styles.pageHeading}>

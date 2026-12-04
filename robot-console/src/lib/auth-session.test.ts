@@ -3,7 +3,7 @@ vi.mock("next/headers", () => ({cookies: vi.fn()}));
 vi.mock("@/lib/prisma", () => ({prisma: {user: {findUnique: vi.fn()}}}));
 import {cookies} from "next/headers";
 import {prisma} from "@/lib/prisma";
-import {createAdminSmsSession, createSession, getAdminSmsSession, getSessionUser} from "./auth";
+import {ADMIN_PHONE, getAccountDirectoryAccess, createAdminSmsSession, createSession, getAdminSmsSession, getSessionUser} from "./auth";
 let token: string;
 let adminToken: string;
 const user = {id: "u1", name: "家长", role: "USER" as const, phone: "13900000000", accountType: "PARENT" as const, identityVerified: false};
@@ -34,4 +34,31 @@ it("rejects deleted accounts and refuses authentication when the database cannot
   expect(await getSessionUser()).toBeNull();
   vi.mocked(prisma.user.findUnique).mockRejectedValue(new Error("database unavailable"));
   expect(await getSessionUser()).toBeNull();
+});
+
+it("opens the account directory for the signed-in school admin without an SMS cookie", async () => {
+  const admin = {...user, phone: ADMIN_PHONE, role: "ADMIN" as const, sessionVersion: 0};
+  await createSession(admin);
+  vi.mocked(prisma.user.findUnique).mockResolvedValue(admin as never);
+  expect(await getAccountDirectoryAccess()).toMatchObject({user: {id: admin.id}, viaSmsGate: false});
+  vi.mocked(prisma.user.findUnique).mockResolvedValue({...admin, role: "USER"} as never);
+  expect(await getAccountDirectoryAccess()).toBe("forbidden");
+  vi.mocked(prisma.user.findUnique).mockResolvedValue({...admin, sessionVersion: 1} as never);
+  expect(await getAccountDirectoryAccess()).toBeNull();
+});
+it("does not grant directory access to reviewers or parents, even with a leftover SMS cookie", async () => {
+  vi.stubEnv("REVIEW_TEACHER_PHONES", "19900000001");
+  await createAdminSmsSession("another-admin");
+  for (const accountType of ["TEACHER", "PARENT"] as const) {
+    const current = {...user, accountType, phone: "19900000001", identityVerified: true, phoneVerified: true, sessionVersion: 0};
+    await createSession(current);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(current as never);
+    expect(await getAccountDirectoryAccess()).toBe("forbidden");
+  }
+});
+it("keeps the standalone school administrator SMS entry", async () => {
+  expect(await getAccountDirectoryAccess()).toBeNull();
+  await createAdminSmsSession("admin");
+  vi.mocked(prisma.user.findUnique).mockResolvedValue({id: "admin", name: "园方", phone: ADMIN_PHONE, role: "ADMIN"} as never);
+  expect(await getAccountDirectoryAccess()).toMatchObject({user: {id: "admin"}, viaSmsGate: true});
 });

@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, it, vi} from "vitest";
-vi.mock("@/lib/auth", () => ({getAdminSmsSession: vi.fn()}));
+vi.mock("@/lib/auth", () => ({getAccountDirectoryAccess: vi.fn()}));
 vi.mock("@/lib/prisma", () => ({prisma: {user: {findMany: vi.fn(), count: vi.fn()}}}));
-import {getAdminSmsSession} from "@/lib/auth";
+import {getAccountDirectoryAccess} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 import {GET} from "./route";
 
@@ -10,15 +10,22 @@ function request(query = "") {return new Request(`http://localhost/api/admin/use
 describe("admin user listing", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(getAdminSmsSession).mockResolvedValue({id: "admin", name: "园方", phone: "13967719299", role: "ADMIN"} as never);
+    vi.mocked(getAccountDirectoryAccess).mockResolvedValue({user: {id: "admin", name: "园方", role: "ADMIN"}, viaSmsGate: false});
     vi.mocked(prisma.user.findMany).mockResolvedValue([]);
     vi.mocked(prisma.user.count).mockResolvedValue(0);
   });
 
-  it("requires the SMS-verified admin session before reading accounts", async () => {
-    vi.mocked(getAdminSmsSession).mockResolvedValue(null);
+  it("requires directory administrator access before reading accounts", async () => {
+    vi.mocked(getAccountDirectoryAccess).mockResolvedValue(null);
     expect((await GET(request())).status).toBe(401);
     expect(prisma.user.findMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects a signed-in non-administrator without reading the directory", async () => {
+    vi.mocked(getAccountDirectoryAccess).mockResolvedValue("forbidden");
+    expect((await GET(request())).status).toBe(403);
+    expect(prisma.user.findMany).not.toHaveBeenCalled();
+    expect(prisma.user.count).not.toHaveBeenCalled();
   });
 
   it("returns paginated account and latest login details without credential fields", async () => {

@@ -1,14 +1,15 @@
 import {NextResponse} from "next/server";
 import type {Prisma} from "@prisma/client";
-import {getAdminSmsSession} from "@/lib/auth";
+import {getAccountDirectoryAccess} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 
 const privateHeaders = {"Cache-Control": "private, no-store"};
 
 export async function GET(request: Request) {
   try {
-    const admin = await getAdminSmsSession();
-    if (!admin) return NextResponse.json({error: "请先通过管理员短信验证"}, {status: 401, headers: privateHeaders});
+    const admin = await getAccountDirectoryAccess();
+    if (!admin) return NextResponse.json({error: "请先使用园方管理员账号登录"}, {status: 401, headers: privateHeaders});
+    if (admin === "forbidden") return NextResponse.json({error: "仅园方管理员可查看注册账户"}, {status: 403, headers: privateHeaders});
     const params = new URL(request.url).searchParams;
     const pageText = params.get("page") ?? "1";
     const page = Number(pageText);
