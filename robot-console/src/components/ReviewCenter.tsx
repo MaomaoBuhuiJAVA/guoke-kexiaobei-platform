@@ -45,12 +45,12 @@ export function ReviewCenter({reviewerName}: {reviewerName: string}) {
 
   return <main className={styles.page}>
     <header className={styles.heading}>
-      <div className={styles.title}><span className={styles.mark}><NotebookPen size={21} aria-hidden="true" /></span><h1>投稿审核</h1></div>
+      <div className={styles.title}><span className={styles.mark}><NotebookPen size={17} aria-hidden="true" /></span><h1>投稿审核</h1></div>
       <p>审核人：<strong>{reviewerName}</strong></p>
     </header>
     <nav className={styles.categories} aria-label="审核内容类型">
       {categories.map(({label, icon: Icon}) => <button key={label} type="button" aria-pressed={category === label} disabled={busy}
-        onClick={() => setCategory(label)}><Icon size={17} aria-hidden="true" />{label}</button>)}
+        onClick={() => setCategory(label)}><Icon size={15} aria-hidden="true" />{label}</button>)}
     </nav>
     <ReviewWorkspace key={category} category={category} busy={busy} setBusy={setBusy} />
   </main>;
@@ -184,35 +184,45 @@ function ReviewDetail({item, api, category, icon: Icon, busy, setBusy, saved, ba
   backButton: React.RefObject<HTMLButtonElement | null>; backToList: () => void;
 }) {
   const [note, setNote] = useState("");
-  const [error, setError] = useState("");
+  const [approveError, setApproveError] = useState("");
+  const [rejectError, setRejectError] = useState("");
   const [invalidNote, setInvalidNote] = useState(false);
+  const rejectDialog = useRef<HTMLDialogElement>(null);
   const noteField = useRef<HTMLTextAreaElement>(null);
   const saving = useRef(false);
+
+  function openRejectDialog() {
+    if (saving.current) return;
+    setApproveError("");
+    setRejectError("");
+    setInvalidNote(false);
+    rejectDialog.current?.showModal();
+    noteField.current?.focus();
+  }
 
   async function decide(action: "approve" | "reject") {
     if (item.status !== "PENDING" || saving.current) return;
     if (action === "reject" && !note.trim()) {
-      setError("请填写退回原因");
+      setRejectError("请填写退回原因");
       setInvalidNote(true);
       noteField.current?.focus();
       return;
     }
-    const kind = category === "科学实验" ? "实验" : "投稿";
-    if (!window.confirm(action === "approve" ? `确认审核通过并公开这份${kind}？` : `确认退回这份${kind}？`)) return;
+    const setDecisionError = action === "reject" ? setRejectError : setApproveError;
     saving.current = true;
     setBusy(true);
-    setError("");
+    setDecisionError("");
     setInvalidNote(false);
     try {
       const response = await fetch(`${api}/${encodeURIComponent(item.id)}/review`, {
         method: "PATCH", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({action, reviewNote: note, expectedUpdatedAt: item.updatedAt}),
+        body: JSON.stringify({action, reviewNote: action === "reject" ? note.trim() : "", expectedUpdatedAt: item.updatedAt}),
       });
       const value = await response.json();
       if (!response.ok) throw new Error(value.error || "审核失败");
       saved(action);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "审核失败");
+      setDecisionError(reason instanceof Error ? reason.message : "审核失败");
     } finally {
       saving.current = false;
       setBusy(false);
@@ -222,8 +232,10 @@ function ReviewDetail({item, api, category, icon: Icon, busy, setBusy, saved, ba
   return <>
     <header className={styles.detailHeading}>
       <button type="button" className={`${styles.button} ${styles.back}`} disabled={busy} ref={backButton} onClick={backToList}><ArrowLeft size={16} aria-hidden="true" />返回投稿列表</button>
-      <div className={styles.detailType}><Icon size={16} aria-hidden="true" />{category}<Badge status={item.status} /></div>
-      <h2>{item.title}</h2>
+      <div className={styles.detailTitle}>
+        <h2>{item.title}</h2>
+        <div className={styles.detailType}><Icon size={14} aria-hidden="true" />{category}<Badge status={item.status} /></div>
+      </div>
       <dl className={styles.metadata}>
         <div><dt>主题</dt><dd>{item.payload.topic}</dd></div>
         <div><dt>年龄段</dt><dd>{item.payload.ageLabel}</dd></div>
@@ -242,17 +254,30 @@ function ReviewDetail({item, api, category, icon: Icon, busy, setBusy, saved, ba
       </section>}
     </div>
     {item.status === "PENDING" && <footer className={styles.decision}>
-      <label htmlFor="review-note">审核意见 <span id="review-note-hint">退回时必填</span></label>
-      <textarea id="review-note" ref={noteField} value={note} disabled={busy} maxLength={2000} rows={2} placeholder="填写修改建议或审核说明"
-        aria-invalid={invalidNote || undefined} aria-describedby={invalidNote ? "review-note-hint review-error" : "review-note-hint"}
-        onChange={event => {setNote(event.target.value); if (invalidNote) {setInvalidNote(false); setError("");}}} />
       <div className={styles.actions}>
-        {error ? <p id="review-error" className={styles.error} role="alert">{error}</p> : <p>通过后公开展示</p>}
+        {approveError ? <p className={styles.error} role="alert">{approveError}</p> : <p>通过后公开展示</p>}
         <div>
-          <button type="button" className={`${styles.button} ${styles.reject}`} disabled={busy} onClick={() => void decide("reject")}>退回修改</button>
+          <button type="button" className={`${styles.button} ${styles.reject}`} disabled={busy} aria-haspopup="dialog" onClick={openRejectDialog}>退回修改</button>
           <button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy} onClick={() => void decide("approve")}>{busy ? "保存中…" : "通过并公开"}</button>
         </div>
       </div>
+      <dialog ref={rejectDialog} className={styles.rejectDialog} aria-labelledby="reject-title"
+        onCancel={event => {if (saving.current) event.preventDefault();}}>
+        <form onSubmit={event => {event.preventDefault(); void decide("reject");}}>
+          <h3 id="reject-title">退回修改</h3>
+          <p id="review-note-hint">请写明需要修改的地方，投稿老师可以看到这条意见。</p>
+          <label htmlFor="review-note">退回意见 <span>必填</span></label>
+          <textarea id="review-note" ref={noteField} value={note} readOnly={busy} maxLength={2000} rows={4} placeholder="填写修改建议"
+            aria-required="true" aria-invalid={invalidNote || undefined}
+            aria-describedby={rejectError ? "review-note-hint reject-error" : "review-note-hint"}
+            onChange={event => {setNote(event.target.value); setInvalidNote(false); setRejectError("");}} />
+          {rejectError && <p id="reject-error" className={styles.error} role="alert">{rejectError}</p>}
+          <div className={styles.dialogActions}>
+            <button type="button" className={styles.button} disabled={busy} onClick={() => rejectDialog.current?.close()}>取消</button>
+            <button type="submit" className={`${styles.button} ${styles.reject}`} disabled={busy}>{busy ? "退回中…" : "确认退回"}</button>
+          </div>
+        </form>
+      </dialog>
     </footer>}
   </>;
 }
