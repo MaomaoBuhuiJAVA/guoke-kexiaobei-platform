@@ -1182,6 +1182,14 @@ img {
   transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 
+.science-draft-box-trigger {
+  width: auto;
+  padding-inline: 9px;
+  gap: 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 .science-material-add:hover {
   border-color: #1768c5;
   background: #176ec9;
@@ -1670,6 +1678,47 @@ img {
 .science-material-dialog__upload-field small.is-loading {
   color: #277bd8;
 }
+
+.science-draft-fields {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.science-draft-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 6px 12px;
+  color: #466d5f;
+  font-size: 13px;
+}
+
+.science-draft-status button,
+.science-draft-remove-file {
+  justify-self: start;
+  border: 0;
+  background: none;
+  color: #2b6955;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.science-draft-file-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.science-draft-experiment-file { min-width: 0; }
 
 .science-material-dialog__actions {
   display: flex;
@@ -4213,7 +4262,7 @@ img {
     display: none;
   }
 
-  .science-material-add {
+  .science-material-add:not(.science-draft-box-trigger) {
     width: 34px;
     height: 34px;
   }

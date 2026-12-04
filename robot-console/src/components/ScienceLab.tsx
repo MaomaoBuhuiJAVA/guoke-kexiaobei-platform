@@ -3,6 +3,9 @@
 import Image from "next/image";
 import {canManageScience} from "@/lib/science-access";
 import {ExperimentSubmitDialog} from "./ExperimentSubmitDialog";
+import { ScienceDraftBox } from "./ScienceDraftBox";
+import { ScienceDraftStatus, useScienceDraft } from "./ScienceDraftEditor";
+import { createScienceDraft, type ScienceDraft, type ScienceDraftFileField } from "@/lib/science-drafts";
 import {ScienceSocialProvider,ResourceSocialBar,RecordScienceView,useScienceSocial} from "./ScienceSocial";
 import {ResourceHeaderBrand} from "./ResourceHeaderBrand";
 import {sortSciencePopularity} from "@/lib/science-social";
@@ -21,6 +24,7 @@ import {
   FlaskConical,
   Gamepad2,
   House,
+  Inbox,
   Image as ImageIcon,
   LoaderCircle,
   Plus,
@@ -49,6 +53,7 @@ import { SciencePet } from "@/components/SciencePet";
 import type { AiChatCoverSync } from "@/lib/ai-chat-stream";
 import { isPlayableMediaUrl } from "@/lib/media-url";
 import {
+  SCIENCE_CATEGORIES,
   SCIENCE_LITERATURE_AGE_GROUPS,
   type ScienceKnowledgeItem,
   type ScienceKnowledgeSummary,
@@ -682,37 +687,16 @@ function KnowledgeDetail({
 
 type MaterialCategory = "科学诗" | "科学故事";
 
-type MaterialFormState = {
-  title: string;
-  ageLabel: string;
-  topic: string;
-  author: string;
-  description: string;
-  poemText: string;
-};
-
-type MaterialSubmitPayload = {
+type MaterialSubmitPayload = ScienceDraft["files"] & {
   category: MaterialCategory;
-  form: MaterialFormState;
-  coverFile: File | null;
-  poemFile: File | null;
-  videoFile: File | null;
-  supportingFile: File | null;
+  form: ScienceDraft["fields"];
   onUploadProgress: (percentage: UploadProgress) => void;
+  clearDraft: () => Promise<boolean>;
 };
 
 type MaterialSuccessNotice = {
   title: string;
   description: string;
-};
-
-const EMPTY_MATERIAL_FORM: MaterialFormState = {
-  title: "",
-  ageLabel: "",
-  topic: "",
-  author: "",
-  description: "",
-  poemText: "",
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -849,40 +833,57 @@ async function uploadMaterialFile(
 
 function ScienceMaterialDialog({
   error,
-  category,
+  initialDraft,
+  restored,
   submitting,
   onClose,
   onSubmit,
 }: {
   error: string;
-  category: MaterialCategory;
+  initialDraft: ScienceDraft;
+  restored: boolean;
   submitting: boolean;
   onClose: () => void;
   onSubmit: (payload: MaterialSubmitPayload) => Promise<void>;
 }) {
-  const [form, setForm] = useState<MaterialFormState>(EMPTY_MATERIAL_FORM);
-  const [coverFile, setCoverFile] = useState<File | null>(null);
-  const [poemFile, setPoemFile] = useState<File | null>(null);
-  const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [supportingFile, setSupportingFile] = useState<File | null>(null);
+  const { draft, status, update, waitForSave, clearAfterSubmission, retry } = useScienceDraft(initialDraft, restored);
+  const category = draft.category as MaterialCategory;
+  const form = draft.fields;
+  const { coverFile, poemFile, videoFile, supportingFile } = draft.files;
+  const [videoMissing, setVideoMissing] = useState(false);
   const [recognizing, setRecognizing] = useState(false);
   const [recognitionNotice, setRecognitionNotice] = useState("");
   const [uploadProgress, setUploadProgress] = useState<UploadProgress>(null);
+  const recognition = useRef<AbortController | null>(null);
+  const closing = useRef(false);
+
+  const close = useCallback(() => {
+    if (submitting || closing.current) return;
+    closing.current = true;
+    recognition.current?.abort();
+    void waitForSave().then(onClose);
+  }, [submitting, waitForSave, onClose]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !submitting) onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
+      recognition.current?.abort();
     };
-  }, [onClose, submitting]);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [close]);
 
   async function recognizePoemFile(file: File) {
+    const controller = new AbortController();
+    recognition.current = controller;
     setRecognizing(true);
     setRecognitionNotice("正在识别文件内容…");
     const requestBody = new FormData();
@@ -893,6 +894,7 @@ function ScienceMaterialDialog({
       const response = await fetch("/api/science-resources/recognize", {
         method: "POST",
         body: requestBody,
+        signal: controller.signal,
       });
       if (!response.ok) throw new Error("recognition failed");
       const payload = (await response.json()) as unknown;
@@ -900,44 +902,54 @@ function ScienceMaterialDialog({
       const candidate = [root.fields, root.data, root.result, root.item, root].find(isRecord);
       if (!candidate) throw new Error("empty recognition result");
 
-      setForm((current) => ({
-        ...current,
-        title: firstText(candidate, ["title", "name", "poemTitle"]) || current.title,
-        ageLabel: firstText(candidate, ["ageLabel", "age", "ageGroup"]) || current.ageLabel,
-        topic: firstText(candidate, ["topic", "theme", "subject"]) || current.topic,
-        author: firstText(candidate, ["author", "provider", "creator"]) || current.author,
-        poemText: firstText(candidate, ["poemText", "content", "body", "text"]) || current.poemText,
-        description: firstText(candidate, ["description", "excerpt", "summary"]) || current.description,
-      }));
+      if (controller.signal.aborted) return;
+      update((draft) => {
+        const current = draft.fields;
+        return {
+          ...draft,
+          fields: {
+            ...current,
+            title: firstText(candidate, ["title", "name", "poemTitle"]) || current.title,
+            ageLabel: firstText(candidate, ["ageLabel", "age", "ageGroup"]) || current.ageLabel,
+            topic: firstText(candidate, ["topic", "theme", "subject"]) || current.topic,
+            author: firstText(candidate, ["author", "provider", "creator"]) || current.author,
+            poemText: firstText(candidate, ["poemText", "content", "body", "text"]) || current.poemText,
+            description: firstText(candidate, ["description", "excerpt", "summary"]) || current.description,
+          },
+        };
+      });
       setRecognitionNotice("已识别并填入表单，请检查后提交");
     } catch {
-      setRecognitionNotice("暂时无法自动识别，请继续手动填写");
+      if (!controller.signal.aborted) setRecognitionNotice("暂时无法自动识别，请继续手动填写");
     } finally {
-      setRecognizing(false);
+      if (!controller.signal.aborted) setRecognizing(false);
     }
   }
 
-  function updateField(field: keyof MaterialFormState, value: string) {
-    setForm((current) => ({ ...current, [field]: value }));
+  function updateField(field: keyof typeof form, value: string) {
+    if (!closing.current) update((current) => ({ ...current, fields: { ...current.fields, [field]: value } }));
   }
 
-  function handlePoemFile(file: File | null) {
-    setPoemFile(file);
-    setRecognitionNotice("");
-    if (file) void recognizePoemFile(file);
+  function updateFile(field: ScienceDraftFileField, file: File | null) {
+    if (closing.current) return;
+    update((current) => ({ ...current, files: { ...current.files, [field]: file } }));
+    if (field === "videoFile") setVideoMissing(false);
+    if (field === "poemFile") {
+      recognition.current?.abort();
+      setRecognizing(false);
+      setRecognitionNotice("");
+      if (file) void recognizePoemFile(file);
+    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void onSubmit({
-      category,
-      form,
-      coverFile,
-      poemFile,
-      videoFile,
-      supportingFile,
-      onUploadProgress: setUploadProgress,
-    });
+    if (submitting || recognizing || closing.current) return;
+    if (category === "科学故事" && !videoFile) {
+      setVideoMissing(true);
+      return;
+    }
+    void onSubmit({ category, form, ...draft.files, onUploadProgress: setUploadProgress, clearDraft: clearAfterSubmission });
   }
 
   const isPoem = category === "科学诗";
@@ -952,9 +964,7 @@ function ScienceMaterialDialog({
       <button
         type="button"
         className="detail-overlay__backdrop"
-        onClick={() => {
-          if (!submitting) onClose();
-        }}
+        onClick={close}
         aria-label="关闭新增材料"
       />
       <motion.article
@@ -975,7 +985,7 @@ function ScienceMaterialDialog({
           <button
             type="button"
             className="icon-button"
-            onClick={onClose}
+            onClick={close}
             title="关闭"
             disabled={submitting}
           >
@@ -988,137 +998,162 @@ function ScienceMaterialDialog({
             带 <b>*</b> 的信息为必填项。材料审核通过后公开。{isPoem ? "未上传封面时，审核通过后自动生成卡通封面。" : "未上传封面时，优先使用视频首帧。"}
           </p>
 
-          <div className="science-material-dialog__fields">
-            <label>
-              <span>标题 <b>*</b></span>
-              <input
-                required
-                value={form.title}
-                onChange={(event) => updateField("title", event.target.value)}
-                placeholder={isPoem ? "例如：会发光的萤火虫" : "例如：小水滴的旅行"}
-              />
-            </label>
-            <label>
-              <span>适用年龄段 <b>*</b></span>
-              <select
-                required
-                value={form.ageLabel}
-                onChange={(event) => updateField("ageLabel", event.target.value)}
-              >
-                <option value="">请选择年龄段</option>
-                {SCIENCE_LITERATURE_AGE_GROUPS.map((age) => <option key={age} value={age}>{age}</option>)}
-              </select>
-            </label>
-            <label>
-              <span>科学主题 <b>*</b></span>
-              <input
-                required
-                value={form.topic}
-                onChange={(event) => updateField("topic", event.target.value)}
-                placeholder="例如：生命科学、光与影"
-              />
-            </label>
-            <label>
-              <span>作者 / 提供者 <b>*</b></span>
-              <input
-                required
-                value={form.author}
-                onChange={(event) => updateField("author", event.target.value)}
-                placeholder="填写姓名或班级"
-              />
-            </label>
-          </div>
+          <ScienceDraftStatus status={status} onRetry={() => void retry()} disabled={submitting} />
+          <fieldset className="science-draft-fields" disabled={submitting}>
+            <div className="science-material-dialog__fields">
+              <label>
+                <span>标题 <b>*</b></span>
+                <input
+                  required
+                  value={form.title}
+                  onChange={(event) => updateField("title", event.target.value)}
+                  placeholder={isPoem ? "例如：会发光的萤火虫" : "例如：小水滴的旅行"}
+                />
+              </label>
+              <label>
+                <span>适用年龄段 <b>*</b></span>
+                <select
+                  required
+                  value={form.ageLabel}
+                  onChange={(event) => updateField("ageLabel", event.target.value)}
+                >
+                  <option value="">请选择年龄段</option>
+                  {SCIENCE_LITERATURE_AGE_GROUPS.map((age) => <option key={age} value={age}>{age}</option>)}
+                </select>
+              </label>
+              <label>
+                <span>科学主题 <b>*</b></span>
+                <input
+                  required
+                  value={form.topic}
+                  onChange={(event) => updateField("topic", event.target.value)}
+                  placeholder="例如：生命科学、光与影"
+                />
+              </label>
+              <label>
+                <span>作者 / 提供者 <b>*</b></span>
+                <input
+                  required
+                  value={form.author}
+                  onChange={(event) => updateField("author", event.target.value)}
+                  placeholder="填写姓名或班级"
+                />
+              </label>
+            </div>
 
-          {isPoem ? (
-            <label className="science-material-dialog__wide-field">
-              <span>科学诗正文 <b>*</b></span>
-              <textarea
-                required
-                value={form.poemText}
-                onChange={(event) => updateField("poemText", event.target.value)}
-                placeholder="输入科学诗正文，也可以先上传文件让 AI 帮你填充"
-                rows={7}
-              />
-            </label>
-          ) : (
-            <label className="science-material-dialog__wide-field">
-              <span>内容简介 / 教学提示 <b>*</b></span>
-              <textarea
-                required
-                value={form.description}
-                onChange={(event) => updateField("description", event.target.value)}
-                placeholder="简要说明故事内容、科学发现或引导重点"
-                rows={5}
-              />
-            </label>
-          )}
-
-          <div className="science-material-dialog__uploads">
             {isPoem ? (
+              <label className="science-material-dialog__wide-field">
+                <span>科学诗正文 <b>*</b></span>
+                <textarea
+                  required
+                  value={form.poemText}
+                  onChange={(event) => updateField("poemText", event.target.value)}
+                  placeholder="输入科学诗正文，也可以先上传文件让 AI 帮你填充"
+                  rows={7}
+                />
+              </label>
+            ) : (
+              <label className="science-material-dialog__wide-field">
+                <span>内容简介 / 教学提示 <b>*</b></span>
+                <textarea
+                  required
+                  value={form.description}
+                  onChange={(event) => updateField("description", event.target.value)}
+                  placeholder="简要说明故事内容、科学发现或引导重点"
+                  rows={5}
+                />
+              </label>
+            )}
+
+            <div className="science-material-dialog__uploads">
+              {isPoem ? (
+                <div className="science-material-dialog__upload-field">
+                  <span>诗歌文件 / 图片（可选）</span>
+                  <label className="science-material-dialog__file-picker">
+                    <Upload size={17} />
+                    <span>{poemFile ? poemFile.name : "上传后 AI 识别并填充"}</span>
+                    <input
+                      type="file"
+                      accept=".txt,.doc,.docx,.pdf,image/*"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) updateFile("poemFile", file);
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
+                  {poemFile && <button type="button" className="science-draft-remove-file" onClick={() => updateFile("poemFile", null)}>移除附件</button>}
+                  {recognizing || recognitionNotice ? (
+                    <small className={recognizing ? "is-loading" : ""}>
+                      {recognizing ? <LoaderCircle size={13} className="spin" /> : null}
+                      {recognitionNotice}
+                    </small>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="science-material-dialog__upload-field">
-                <span>诗歌文件 / 图片（可选）</span>
+                <span>{isPoem ? "科学诗视频（可选）" : <>故事视频 <b>*</b></>}</span>
                 <label className="science-material-dialog__file-picker">
                   <Upload size={17} />
-                  <span>{poemFile ? poemFile.name : "上传后 AI 识别并填充"}</span>
+                  <span>{videoFile ? videoFile.name : "上传视频文件"}</span>
                   <input
+                    aria-label={isPoem ? "上传科学诗视频（可选）" : "上传故事视频"}
+                    aria-required={!isPoem}
+                    aria-invalid={videoMissing || undefined}
                     type="file"
-                    accept=".txt,.doc,.docx,.pdf,image/*"
-                    onChange={(event) => handlePoemFile(event.target.files?.[0] ?? null)}
+                    accept="video/*,.mp4,.webm,.mov"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) updateFile("videoFile", file);
+                      event.target.value = "";
+                    }}
                   />
                 </label>
-                {recognizing || recognitionNotice ? (
-                  <small className={recognizing ? "is-loading" : ""}>
-                    {recognizing ? <LoaderCircle size={13} className="spin" /> : null}
-                    {recognitionNotice}
-                  </small>
-                ) : null}
+                  {videoFile && <button type="button" className="science-draft-remove-file" onClick={() => updateFile("videoFile", null)}>移除附件</button>}
+                {videoMissing && <small role="alert">请选择故事视频。</small>}
+                <small>每段最多 100 MB。上传后会检查画面，必要时转成兼容的 MP4。</small>
               </div>
-            ) : null}
-            <div className="science-material-dialog__upload-field">
-              <span>{isPoem ? "科学诗视频（可选）" : <>故事视频 <b>*</b></>}</span>
-              <label className="science-material-dialog__file-picker">
-                <Upload size={17} />
-                <span>{videoFile ? videoFile.name : "上传视频文件"}</span>
-                <input
-                  aria-label={isPoem ? "上传科学诗视频（可选）" : "上传故事视频"}
-                  required={!isPoem && !videoFile}
-                  type="file"
-                  accept="video/*,.mp4,.webm,.mov"
-                  onChange={(event) => setVideoFile(event.target.files?.[0] ?? null)}
-                />
-              </label>
-              <small>每段最多 100 MB。上传后会检查画面，必要时转成兼容的 MP4。</small>
+              <div className="science-material-dialog__upload-field">
+                <span>封面图片（可选）</span>
+                <label className="science-material-dialog__file-picker">
+                  <Upload size={17} />
+                  <span>{coverFile ? coverFile.name : isPoem ? "不上传则自动生成卡通封面" : "不上传则使用视频首帧"}</span>
+                  <input
+                    type="file"
+                    accept="image/*,.jpg,.jpeg,.png,.webp"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) updateFile("coverFile", file);
+                      event.target.value = "";
+                    }}
+                  />
+                </label>
+                  {coverFile && <button type="button" className="science-draft-remove-file" onClick={() => updateFile("coverFile", null)}>移除附件</button>}
+              </div>
+              <div className="science-material-dialog__upload-field">
+                <span>补充材料（可选）</span>
+                <label className="science-material-dialog__file-picker">
+                  <Upload size={17} />
+                  <span>{supportingFile ? supportingFile.name : "上传图片或文档"}</span>
+                  <input
+                    type="file"
+                    accept="image/*,.txt,.doc,.docx,.pdf,.ppt,.pptx"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) updateFile("supportingFile", file);
+                      event.target.value = "";
+                    }}
+                  />
+                </label>
+                  {supportingFile && <button type="button" className="science-draft-remove-file" onClick={() => updateFile("supportingFile", null)}>移除附件</button>}
+              </div>
             </div>
-            <div className="science-material-dialog__upload-field">
-              <span>封面图片（可选）</span>
-              <label className="science-material-dialog__file-picker">
-                <Upload size={17} />
-                <span>{coverFile ? coverFile.name : isPoem ? "不上传则自动生成卡通封面" : "不上传则使用视频首帧"}</span>
-                <input
-                  type="file"
-                  accept="image/*,.jpg,.jpeg,.png,.webp"
-                  onChange={(event) => setCoverFile(event.target.files?.[0] ?? null)}
-                />
-              </label>
-            </div>
-            <div className="science-material-dialog__upload-field">
-              <span>补充材料（可选）</span>
-              <label className="science-material-dialog__file-picker">
-                <Upload size={17} />
-                <span>{supportingFile ? supportingFile.name : "上传图片或文档"}</span>
-                <input
-                  type="file"
-                  accept="image/*,.txt,.doc,.docx,.pdf,.ppt,.pptx"
-                  onChange={(event) => setSupportingFile(event.target.files?.[0] ?? null)}
-                />
-              </label>
-            </div>
-          </div>
 
+          </fieldset>
           {error && <p role="alert">{error}</p>}
           <footer className="science-material-dialog__actions">
-            <button type="button" className="science-material-dialog__cancel" onClick={onClose} disabled={submitting}>
-              取消
+            <button type="button" className="science-material-dialog__cancel" onClick={close} disabled={submitting}>
+              关闭
             </button>
             <button type="submit" className="science-material-dialog__submit" disabled={submitting || recognizing}>
               {submitting ? <LoaderCircle size={17} className="spin" /> : <Plus size={17} />}
@@ -1162,8 +1197,11 @@ function ScienceLabContent({
   const [detailLoading, setDetailLoading] = useState(false);
   const [resourceNotice, setResourceNotice] = useState("");
   const [materialSuccessNotice, setMaterialSuccessNotice] = useState<MaterialSuccessNotice | null>(null);
-  const [materialCategory, setMaterialCategory] = useState<MaterialCategory | null>(null);
-  const [experimentUploading,setExperimentUploading]=useState(false);
+  const [upload, setUpload] = useState<{ draft: ScienceDraft; restored: boolean } | null>(null);
+  const [draftBoxOpen, setDraftBoxOpen] = useState(false);
+  const editorId = initialUser && canManageScience(initialUser) ? initialUser.id : null;
+  const uploadCategory = SCIENCE_CATEGORIES.find((category) => category === selection.category);
+  const activeUpload = upload && upload.draft.accountId === editorId ? upload : null;
   const [materialSubmitting, setMaterialSubmitting] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
   const autoOpenedResourceId = useRef<string | null>(null);
@@ -1319,6 +1357,7 @@ function ScienceLabContent({
     videoFile,
     supportingFile,
     onUploadProgress,
+    clearDraft,
   }: MaterialSubmitPayload) => {
     setMaterialSubmitting(true);
     setResourceNotice("");
@@ -1375,7 +1414,9 @@ function ScienceLabContent({
       if (!isRecord(payload) || !isRecord(payload.submission) || payload.submission.status !== "PENDING") {
         throw new Error("未能确认投稿状态，请稍后重试");
       }
-      setMaterialCategory(null);
+      const cleared = await clearDraft();
+      setUpload(null);
+      if (!cleared) setResourceNotice("材料已提交审核，但本机草稿未能清理，可到草稿箱手动删除。");
       setMaterialSuccessNotice({
         title: "已提交审核",
         description: `《${form.title.trim()}》审核通过后会在资源库公开。`,
@@ -1507,20 +1548,27 @@ function ScienceLabContent({
             </div>
             <div className="results-heading__context">
               <span>{selection.category || "全部"} / {selection.ageLabel || "全部"}</span>
-              {canManageScience(initialUser) && (selection.category === "科学诗" || selection.category === "科学故事" || selection.category === "科学实验") ? (
+              {editorId && (
+                <button type="button" className="science-material-add science-draft-box-trigger" onClick={() => setDraftBoxOpen(true)}>
+                  <Inbox size={16} aria-hidden="true" /> 草稿箱
+                </button>
+              )}
+              {editorId && uploadCategory && (
                 <button
                   type="button"
                   className="science-material-add"
                   aria-label="添加新材料"
                   title="添加新材料"
-                  onClick={() => {setResourceNotice(""); if (selection.category === "科学实验") setExperimentUploading(true); else setMaterialCategory(selection.category as MaterialCategory);}}
+                  onClick={() => {
+                    setResourceNotice("");
+                    setUpload({ draft: createScienceDraft(editorId, uploadCategory), restored: false });
+                  }}
                 >
                   <Plus size={16} aria-hidden="true" />
                 </button>
-              ) : null}
+              )}
             </div>
           </div>
-          {experimentUploading&&<ExperimentSubmitDialog onClose={()=>setExperimentUploading(false)} onSubmitted={title=>{setExperimentUploading(false);setResourceNotice(`《${title}》已提交审核，通过后会在资源库展示。`);}}/>}
 
           {resourceNotice ? (
             <div className="lab-route-notice" role="status">
@@ -1568,18 +1616,6 @@ function ScienceLabContent({
             onClose={closeDetail}
           />
         ) : null}
-        {materialCategory ? (
-          <ScienceMaterialDialog
-            key={materialCategory}
-            category={materialCategory}
-            error={resourceNotice}
-            submitting={materialSubmitting}
-            onClose={() => {
-              if (!materialSubmitting) setMaterialCategory(null);
-            }}
-            onSubmit={submitMaterial}
-          />
-        ) : null}
         {materialSuccessNotice ? (
           <motion.div
             className="science-material-success-toast"
@@ -1611,11 +1647,41 @@ function ScienceLabContent({
         ) : null}
       </AnimatePresence>
 
+      {editorId && draftBoxOpen && (
+        <ScienceDraftBox key={editorId} accountId={editorId} onClose={() => setDraftBoxOpen(false)} onResume={(draft) => {
+          setDraftBoxOpen(false);
+          setResourceNotice("");
+          setUpload({ draft, restored: true });
+        }} />
+      )}
+      {activeUpload?.draft.category === "科学实验" ? (
+        <ExperimentSubmitDialog
+          key={activeUpload.draft.id}
+          initialDraft={activeUpload.draft}
+          restored={activeUpload.restored}
+          onClose={() => setUpload(null)}
+          onSubmitted={(title, cleared) => {
+            setUpload(null);
+            setResourceNotice(`《${title}》已提交审核，通过后会在资源库展示。${cleared ? "" : "本机草稿未能清理，可到草稿箱手动删除。"}`);
+          }}
+        />
+      ) : activeUpload ? (
+        <ScienceMaterialDialog
+          key={activeUpload.draft.id}
+          initialDraft={activeUpload.draft}
+          restored={activeUpload.restored}
+          error={resourceNotice}
+          submitting={materialSubmitting}
+          onClose={() => setUpload(null)}
+          onSubmit={submitMaterial}
+        />
+      ) : null}
+
       <SciencePet />
     </div>
   );
 }
 
 export function ScienceLab(props:Parameters<typeof ScienceLabContent>[0]){
-  return <ScienceSocialProvider><ScienceLabContent {...props}/></ScienceSocialProvider>;
+  return <ScienceSocialProvider><ScienceLabContent key={props.initialUser?.id ?? "anonymous"} {...props}/></ScienceSocialProvider>;
 }

@@ -7,13 +7,14 @@ const component = fs.readFileSync(path.resolve("src/components/ScienceLab.tsx"),
 const uploadClient = fs.readFileSync(path.resolve("src/lib/science-upload-client.ts"), "utf8");
 const styles = fs.readFileSync(path.resolve("app/globals.css"), "utf8");
 
-test("adds the material entry only for science poems and stories", () => {
-  assert.match(component, /selection\.category === "科学诗" \|\| selection\.category === "科学故事"/);
+test("adds the material entry for authorized editors on all three science categories", () => {
+  assert.match(component, /SCIENCE_CATEGORIES\.find\(\(category\) => category === selection\.category\)/);
+  assert.match(component, /editorId && uploadCategory/);
   assert.match(component, /className="science-material-add"/);
   assert.match(component, /aria-label="添加新材料"/);
   assert.match(component, /title="添加新材料"/);
   assert.match(component, /<Plus size=\{16\} aria-hidden="true" \/>/);
-  assert.match(component, /setMaterialCategory\(selection\.category as MaterialCategory\)/);
+  assert.match(component, /createScienceDraft\(editorId, uploadCategory\)/);
 });
 
 test("collects the required poem and story fields in the existing laboratory dialog", () => {
@@ -25,14 +26,13 @@ test("collects the required poem and story fields in the existing laboratory dia
 });
 
 test("offers an optional cover-image upload and includes it in the material submit payload", () => {
-  const dialog = component.match(/function ScienceMaterialDialog\([\s\S]*?\n}\n\nexport function ScienceLab/)?.[0] ?? component;
+  const dialog = component.match(/function ScienceMaterialDialog\([\s\S]*?\n}\n\nfunction ScienceLabContent/)?.[0] ?? component;
 
-  assert.match(component, /coverFile: File \| null/);
-  assert.match(dialog, /const \[coverFile, setCoverFile\] = useState<File \| null>\(null\)/);
+  assert.match(dialog, /const \{ coverFile, poemFile, videoFile, supportingFile \} = draft.files/);
   assert.match(dialog, /<span>封面图片（可选）<\/span>/);
   assert.match(dialog, /accept="image\/\*,\.jpg,\.jpeg,\.png,\.webp"/);
-  assert.match(dialog, /setCoverFile\(event\.target\.files\?\.\[0\] \?\? null\)/);
-  assert.match(dialog, /category,\s*form,\s*coverFile,\s*poemFile,\s*videoFile,\s*supportingFile,/);
+  assert.match(dialog, /updateFile\("coverFile", file\)/);
+  assert.match(dialog, /onSubmit\(\{ category, form, \.\.\.draft.files,/);
 });
 
 test("uploads files through the server-side OSS endpoint before submitting for review", () => {
