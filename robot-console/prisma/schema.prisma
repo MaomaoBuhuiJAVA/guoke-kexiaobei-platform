@@ -525,3 +525,10 @@ model ScienceKnowledgeResource {
   @@index([knowledgeBaseId, resourceType, isPublic], map: "knowledge_resources_lookup_idx")
   @@map("knowledge_resources")
 }
+model SiteFeedback {
+  id        String   @id @db.Uuid
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt, id])
+}
