@@ -46,3 +46,19 @@ it("rejects cross-site login", async () => {
 it("handles malformed JSON", async () => {
   expect((await POST(new Request("https://guokeey.cn/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{" }))).status).toBe(400);
 });
+
+it("correlates a failed login to a privacy-safe server event", async () => {
+  const traceId=crypto.randomUUID();
+  const original=request({phone,password,...consent});
+  original.headers.set("x-guoke-error-id",traceId);
+  const warning=vi.spyOn(console,"warn").mockImplementation(()=>{});
+  try {
+    vi.mocked(prisma.user.findUnique).mockRejectedValue(new TypeError(`secret: ${phone} ${password}`));
+    const result=await POST(original);
+    expect(result.headers.get("x-guoke-error-id")).toBe(traceId);
+    expect(result.headers.get("x-guoke-error-stage")).toBe("credentials");
+    const serialized=String(warning.mock.calls[0][0]);
+    expect(JSON.parse(serialized)).toMatchObject({event:"site_feature_failure",id:traceId,feature:"auth",stage:"credentials",status:503,detail:{type:"TypeError"}});
+    for (const secret of [phone,password,"secret:"]) expect(serialized).not.toContain(secret);
+  } finally {warning.mockRestore();}
+});

@@ -88,6 +88,7 @@ it("correlates a storage error using safe fields only", async () => {
     const req=request(new File(["abc"], "private-title.txt", {type:"text/plain"})); req.headers.set("X-Science-Upload-Id",id);
     const response=await POST(req);
     expect(response.headers.get("X-Science-Upload-Id")).toBe(id);
+    expect(response.headers.get("x-guoke-error-stage")).toBe("oss_put");
     expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({version:2,detail:{code:"AccessDenied",upstreamStatus:403,upstreamRequestId:"AABBCCDDEEFF0011",cause:{type:"Error"}},stageMs:{oss_put:expect.any(Number)},event:"science_upload_failure",id,stage:"oss_put",reason:"AccessDenied",status:503,elapsedMs:expect.any(Number),folder:"poems",bytes:3});
     expect(log.mock.calls[0][0]).not.toMatch(/private-title|oss-secret/);
   } finally {log.mockRestore();}

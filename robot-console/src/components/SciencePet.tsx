@@ -34,11 +34,14 @@ import { KexiaobeiSprite } from "@/components/KexiaobeiSprite";
 import { resolvePetMotionState } from "@/lib/pet-motion";
 import { AgentResultCard } from "@/components/AgentResultCard";
 import {
+  AiChatStreamError,
   readAiChatResponse,
   type AiChatAttachmentStatus,
   type AiChatCoverSync,
   type AiChatStreamEvent,
 } from "@/lib/ai-chat-stream";
+import {captureSiteError,noteErrorAction,requestErrorTraceId,responseErrorTrace,withErrorTrace} from "@/lib/site-error-report-client";
+import {chatFailureIssue,errorTraceHeader,type ErrorIssue} from "@/lib/site-error-report";
 import { buildAiChatDocumentDownloadUrl, buildAiChatImageDownloadUrl } from "@/lib/ai-chat-download";
 import type { AiChatOutputFile } from "@/lib/ai-chat-files";
 import { buildLessonPlanDocx } from "@/lib/lesson-plan-docx";
@@ -98,6 +101,7 @@ type PetMessage = {
   text: string;
   pending?: boolean;
   statusText?: string;
+  traceId?: string;
   responseId?: string;
   photos?: PetPhoto[];
   labLinks?: ScienceLabLink[];
@@ -134,8 +138,13 @@ type ComposerMode = "text" | "voice";
 type CallPhase = "idle" | "preparing" | "listening" | "thinking" | "speaking" | "muted" | "error";
 type FeedbackRating = "adopted" | "needs_revision" | "not_helpful";
 
+class AssistantRequestFailure extends Error {
+  constructor(message: string, readonly traceId?: string) {super(message);}
+}
+
 type AssistantReply = {
   text: string;
+  traceId?: string;
   provider?: "native" | "fallback";
   responseId?: string;
   photos?: PetPhoto[];
@@ -1021,24 +1030,42 @@ export function SciencePet() {
       formData.append("attachment", attachment);
     }
 
+    noteErrorAction("chat", "chat_open");
+    noteErrorAction("chat", voiceCall ? "voice_send" : "message_send");
+    const requestId = requestErrorTraceId();
+    const reportFailure = (issue:ErrorIssue, stage:string, response?:Response) => {
+      if (signal?.aborted) return;
+      const trace = response && responseErrorTrace(response,"chat",stage);
+      return captureSiteError({feature:"chat",stage:trace?.stage ?? stage,issue,traceId:trace?.traceId ?? requestId,
+        ...(response && !response.ok ? {status:response.status} : {})});
+    };
     const headers: Record<string, string> = { Accept: "text/event-stream" };
+    if (requestId) headers[errorTraceHeader] = requestId;
     if (!formData) headers["Content-Type"] = "application/json";
-    const response = await fetch("/api/ai-chat", {
-      method: "POST",
-      signal,
-      headers,
-      body: formData ?? JSON.stringify({
-        message: content,
-        history,
-        userId: webUserId,
+    let response: Response;
+    try {
+      response = await fetch("/api/ai-chat", {
+        method: "POST",
+        signal,
+        headers,
+        body: formData ?? JSON.stringify({
+          message: content,
+          history,
+          userId: webUserId,
 
-        ...(!voiceCall ? {workflowState: nativeWorkflowStateRef.current} : {}),
-        ...(targetResourceId ? { targetResourceId } : {}),
-        ...(voiceCall ? { voiceCall: true } : {}),
-      }),
-    });
+          ...(!voiceCall ? {workflowState: nativeWorkflowStateRef.current} : {}),
+          ...(targetResourceId ? { targetResourceId } : {}),
+          ...(voiceCall ? { voiceCall: true } : {}),
+        }),
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new AssistantRequestFailure("我现在没有连上知识服务，请稍后再问一次。",reportFailure("network","request"));
+    }
     if (!response.ok) {
       let errorMessage = "我现在没有连上知识服务，请稍后再问一次。";
+      const issue = response.status === 408 || response.status === 504 ? "timeout" : response.status >= 500 ? "server" : undefined;
+      if (issue) throw new AssistantRequestFailure(errorMessage,reportFailure(issue,"request",response));
       try {
         const payload = (await response.json()) as { error?: unknown };
         if (typeof payload.error === "string" && payload.error.trim()) {
@@ -1050,12 +1077,23 @@ export function SciencePet() {
       throw new Error(errorMessage);
     }
 
-    const data = await readAiChatResponse(response, onEvent);
+    let data;
+    try {data = await readAiChatResponse(response,onEvent);}
+    catch (error) {
+      if (signal?.aborted) throw error;
+      const issue = error instanceof AiChatStreamError && error.kind === "server" ? "server" : error instanceof AiChatStreamError || error instanceof TypeError ? "network" : "invalid";
+      throw new AssistantRequestFailure("回复未能完整接收，请再问一次。",reportFailure(issue,"reply",response));
+    }
+    const issue = chatFailureIssue(data.agentResult) ?? (!data.reply.trim() && !data.agentResult && !data.files?.length && !data.photos?.length && !data.labLinks?.length ? "invalid" : undefined);
+    if (issue === "invalid" && !data.agentResult) {
+      throw new AssistantRequestFailure("资料库暂时没有返回内容，请换个问法试试。",reportFailure(issue,"reply",response));
+    }
     if (!voiceCall && !signal?.aborted) {
       if (data.provider === "native" && data.workflowState) nativeWorkflowStateRef.current = data.workflowState;
       else if (data.provider !== "native") nativeWorkflowStateRef.current = undefined;
     }
     return {
+      traceId: issue && reportFailure(issue,"reply",response),
       text: voiceCall
         ? normalizeVoiceCallReply(data.reply?.trim() || assistantFallbackText(data.agentResult?.kind) || "资料库暂时没有返回内容，请换个问法试试。", voiceReplyMode(content, history))
         : data.reply?.trim() || assistantFallbackText(data.agentResult?.kind) || "资料库暂时没有返回内容，请换个问法试试。",
@@ -1381,11 +1419,13 @@ export function SciencePet() {
       if (!isCurrentVoiceCall(sessionId)) return;
 
       const callText = normalizeVoiceCallReply(reply.text, replyMode);
-      setCallReply(callText);
+      const visibleCallText = withErrorTrace(callText,reply.traceId);
+      setCallReply(visibleCallText);
       updatePetMessage(assistantMessageId, (message) => ({
         ...message,
         pending: false,
         text: callText,
+        traceId: reply.traceId,
         responseId: reply.responseId,
         photos: reply.photos,
         labLinks: reply.labLinks,
@@ -1402,16 +1442,18 @@ export function SciencePet() {
       if (!isCurrentVoiceCall(sessionId)) return;
       if (!played && speakerEnabledRef.current) setCallSpeechUnavailable(true);
       resumeVoiceCallListening(sessionId);
-    } catch {
+    } catch (error) {
       speech.cancel();
       if (!isCurrentVoiceCall(sessionId)) return;
+      const traceId = error instanceof AssistantRequestFailure ? error.traceId : undefined;
       callAssistantMessageRef.current = null;
       updatePetMessage(assistantMessageId, (message) => ({
         ...message,
         pending: false,
         text: "哎呀，我这边没连上，再说一次试试吧！",
+        traceId,
       }));
-      setVoiceCallError(sessionId, "哎呀，我这边没连上，再说一次试试吧。你也可以回到文字聊天。");
+      setVoiceCallError(sessionId, withErrorTrace("哎呀，我这边没连上，再说一次试试吧。你也可以回到文字聊天。",traceId));
     } finally {
       speech.cancel();
       if (callSpeechQueueRef.current === speech) callSpeechQueueRef.current = null;
@@ -1879,6 +1921,7 @@ export function SciencePet() {
         ...message,
         pending: false,
         text: reply.text,
+        traceId: reply.traceId,
         responseId: reply.responseId,
         photos: reply.photos,
         labLinks: reply.labLinks,
@@ -1889,7 +1932,7 @@ export function SciencePet() {
       if (reply.coverSync) {
         window.dispatchEvent(new CustomEvent("kexiaobei:cover-synced", { detail: reply.coverSync }));
       }
-      requestSucceeded = true;
+      requestSucceeded = !reply.traceId;
     } catch (error) {
       const errorMessage = error instanceof Error && error.message.trim()
         ? error.message
@@ -1898,6 +1941,7 @@ export function SciencePet() {
         ...message,
         pending: false,
         text: errorMessage,
+        traceId: error instanceof AssistantRequestFailure ? error.traceId : undefined,
       }));
     } finally {
       setBusy(false);
@@ -2545,6 +2589,9 @@ export function SciencePet() {
                       ) : (
                         message.text
                       )}
+                      {message.role === "assistant" && message.traceId ? (
+                        <p className="mt-2 text-xs">排查编号：<code className="break-all select-all">{message.traceId}</code></p>
+                      ) : null}
                       {message.role === "assistant" && message.agentResult ? (
                         <AgentResultCard result={message.agentResult} />
                       ) : null}

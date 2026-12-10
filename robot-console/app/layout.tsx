@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteFeedback } from "@/components/SiteFeedback";
+import { SiteErrorReporting } from "@/components/SiteErrorReporting";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default function RootLayout({
         <div className="flex min-h-screen flex-1 flex-col">{children}</div>
         <SiteFooter />
         <SiteFeedback />
+        <SiteErrorReporting />
       </body>
     </html>
   );

@@ -532,3 +532,19 @@ model SiteFeedback {
 
   @@index([createdAt, id])
 }
+
+model SiteErrorReport {
+  id        String   @id @db.Uuid
+  traceId   String   @db.Uuid
+  feature   String
+  stage     String
+  issue     String
+  actions   String[]
+  status    Int?
+  line      Int?
+  column    Int?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([feature, stage, issue, createdAt, id], map: "SiteErrorReport_group_idx")
+}

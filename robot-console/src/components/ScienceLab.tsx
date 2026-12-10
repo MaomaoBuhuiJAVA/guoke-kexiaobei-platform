@@ -12,6 +12,8 @@ import {sortSciencePopularity} from "@/lib/science-social";
 import Link from "next/link";
 import {uploadLabel, type UploadProgress} from "@/lib/science-upload-policy";
 import {playbackFailure} from "@/lib/science-media-diagnostics-client";
+import {captureSiteError,noteErrorAction,requestErrorTraceId,responseErrorTrace,withErrorTrace} from "@/lib/site-error-report-client";
+import {errorTraceHeader,type ErrorIssue} from "@/lib/site-error-report";
 import { uploadScienceMaterial, uploadScienceVideoWithCover } from "@/lib/science-upload-client";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -247,10 +249,12 @@ function InlineVideoPlayer({ source, poster, label }: { source: string; poster?:
       poster={poster || undefined}
       aria-label={label}
       src={source}
+      onLoadStart={() => noteErrorAction("video","video_open")}
+      onPlay={() => noteErrorAction("video","video_play")}
       onLoadedData={({currentTarget}) => {
-        if (!currentTarget.videoWidth || !currentTarget.videoHeight) setFailed(playbackFailure(true, undefined, currentTarget));
+        if (!currentTarget.videoWidth || !currentTarget.videoHeight) setFailed(playbackFailure(true));
       }}
-      onError={({currentTarget}) => setFailed(playbackFailure(false, currentTarget.error?.code, currentTarget))}
+      onError={({currentTarget}) => setFailed(playbackFailure(false, currentTarget.error?.code))}
     >
       您的浏览器不支持视频播放，请使用下方链接打开。
     </video>
@@ -1363,6 +1367,7 @@ function ScienceLabContent({
     setResourceNotice("");
     setMaterialSuccessNotice(null);
     onUploadProgress(null);
+    noteErrorAction("upload","upload_start");
     const requestBody = new FormData();
     requestBody.set("category", category);
     requestBody.set("title", form.title.trim());
@@ -1405,18 +1410,35 @@ function ScienceLabContent({
         requestBody.set("supportingName", supportingFile.name);
       }
       onUploadProgress(null);
-      const response = await fetch("/api/science-resources", {
-        method: "POST",
-        body: requestBody,
-      });
+      noteErrorAction("upload","upload_save");
+      const requestId = requestErrorTraceId();
+      const saveError = (message: string, issue: ErrorIssue, response?: Response) => {
+        const trace = response && responseErrorTrace(response,"upload","save");
+        const traceId = captureSiteError({feature:"upload",stage:trace?.stage ?? "save",issue,traceId:trace?.traceId ?? requestId,
+          ...(response && !response.ok ? {status:response.status} : {})});
+        return new Error(withErrorTrace(message,traceId));
+      };
+      let response: Response;
+      try {
+        response = await fetch("/api/science-resources", {
+          method: "POST",
+          body: requestBody,
+          ...(requestId ? {headers:{[errorTraceHeader]:requestId}} : {}),
+        });
+      } catch {
+        throw saveError("网络连接中断，未能确认投稿状态，请稍后重试。","network");
+      }
       const payload = (await response.json().catch(() => null)) as unknown;
       if (!response.ok) {
         const message = isRecord(payload) ? firstText(payload, ["error", "message"]) : "";
-        throw new Error(message || "材料暂时无法保存，请稍后重试");
+        const fallback = message || "材料暂时无法保存，请稍后重试";
+        if (response.status === 408 || response.status === 504) throw saveError(fallback,"timeout",response);
+        if (response.status >= 500) throw saveError(fallback,"server",response);
+        throw new Error(fallback);
       }
 
       if (!isRecord(payload) || !isRecord(payload.submission) || payload.submission.status !== "PENDING") {
-        throw new Error("未能确认投稿状态，请稍后重试");
+        throw saveError("未能确认投稿状态，请稍后重试","invalid",response);
       }
       const cleared = await clearDraft();
       setUpload(null);

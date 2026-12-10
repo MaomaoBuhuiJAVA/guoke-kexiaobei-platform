@@ -20,3 +20,17 @@ describe("administrator inbox", () => {
     expect(prisma.siteFeedback.findMany).toHaveBeenCalledWith({orderBy:[{createdAt:"desc"},{id:"desc"}], skip:30, take:31});
   });
 });
+
+vi.mock("@/lib/site-error-report-store", () => ({listSiteErrorGroups: vi.fn()}));
+import {listSiteErrorGroups} from "@/lib/site-error-report-store";
+
+it("protects the separate error inbox and reads only its requested page", async () => {
+  const searchParams = Promise.resolve({view:"errors",page:"2"});
+  await expect(FeedbackInbox({searchParams})).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+  expect(listSiteErrorGroups).not.toHaveBeenCalled();
+  vi.mocked(requireAdmin).mockResolvedValue({role:"ADMIN"} as NonNullable<Awaited<ReturnType<typeof requireAdmin>>>);
+  vi.mocked(listSiteErrorGroups).mockResolvedValue([{id:"test", traceId:"trace", feature:"video", stage:"play", issue:"media_decode", actions:["video_play"], status:null,line:null,column:null,count:2,createdAt:new Date()}]);
+  await expect(FeedbackInbox({searchParams})).resolves.toBeTruthy();
+  expect(listSiteErrorGroups).toHaveBeenCalledWith(30,31);
+  expect(prisma.siteFeedback.findMany).not.toHaveBeenCalled();
+});

@@ -173,25 +173,31 @@ export async function* parseAiChatStream(
   const decoder = new TextDecoder();
   let buffer = "";
 
-  for (;;) {
-    const { done, value } = await reader.read();
-    buffer += decoder.decode(value ?? new Uint8Array(), { stream: !done }).replace(/\r\n?/g, "\n");
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value ?? new Uint8Array(), { stream: !done }).replace(/\r\n?/g, "\n");
 
-    let separatorIndex = buffer.indexOf("\n\n");
-    while (separatorIndex >= 0) {
-      const frame = buffer.slice(0, separatorIndex);
-      buffer = buffer.slice(separatorIndex + 2);
-      const event = parseFrame(frame);
-      if (event) yield event;
-      separatorIndex = buffer.indexOf("\n\n");
-    }
+      let separatorIndex = buffer.indexOf("\n\n");
+      while (separatorIndex >= 0) {
+        const frame = buffer.slice(0, separatorIndex);
+        buffer = buffer.slice(separatorIndex + 2);
+        const event = parseFrame(frame);
+        if (event) yield event;
+        separatorIndex = buffer.indexOf("\n\n");
+      }
 
-    if (done) {
-      const event = parseFrame(buffer.trim());
-      if (event) yield event;
-      return;
+      if (done) {
+        const event = parseFrame(buffer.trim());
+        if (event) yield event;
+        return;
+      }
     }
-  }
+  } finally {reader.releaseLock();}
+}
+
+export class AiChatStreamError extends Error {
+  constructor(readonly kind: "server"|"incomplete" = "server") {super("请求未能完成，请重试。");}
 }
 
 export async function readAiChatResponse(
@@ -235,8 +241,10 @@ export async function readAiChatResponse(
   }
 
   let result: AiChatResponse = { reply: "" };
+  let completed = false;
   for await (const event of parseAiChatStream(response)) {
     onEvent?.(event);
+    if (event.type === "error") throw new AiChatStreamError();
     if (event.type === "meta") {
       result = {
         ...result,
@@ -252,6 +260,7 @@ export async function readAiChatResponse(
     } else if (event.type === "delta") {
       result = { ...result, reply: `${result.reply}${event.delta}` };
     } else if (event.type === "done") {
+      completed = true;
       result = {
         ...result,
         reply: event.reply,
@@ -270,5 +279,6 @@ export async function readAiChatResponse(
     }
   }
 
+  if (!completed) throw new AiChatStreamError("incomplete");
   return result;
 }

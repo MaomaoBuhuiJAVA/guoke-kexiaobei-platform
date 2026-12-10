@@ -1,4 +1,6 @@
 import {uploadTrace} from "@/lib/science-failure-log";
+import {isDiagnosticId} from "@/lib/science-media-diagnostics";
+import {errorStageHeader,errorTraceHeader,isErrorStage} from "@/lib/site-error-report";
 import { NextResponse } from "next/server";
 import {persistOssUpload, readUploadForm, validateOssUpload, validateScienceVideo, discardScienceUpload, OssUploadValidationError} from "@/lib/oss-upload";
 import {authorizeScienceWrite} from "@/lib/science-write-access";
@@ -45,9 +47,18 @@ function isFile(value: FormDataEntryValue | null): value is File {
 }
 
 export async function POST(request: Request) {
-  const trace = uploadTrace(crypto.randomUUID(), "submission");
+  const supplied = request.headers.get(errorTraceHeader);
+  const id = isDiagnosticId(supplied) ? supplied : crypto.randomUUID();
+  const trace = uploadTrace(id, "submission");
+  function correlate(response: Response) {
+    if (response.status >= 500 && isErrorStage("upload",trace.current)) {
+      response.headers.set(errorTraceHeader,id);
+      response.headers.set(errorStageHeader,trace.current);
+    }
+    return response;
+  }
   const denied = await authorizeScienceWrite(request, "create", 10, error=>trace.fail(503,"auth_unavailable",error));
-  if (denied) return denied;
+  if (denied) return correlate(denied);
   const actor = await getFreshSessionUser();
   if (!actor) return NextResponse.json({error: "请先登录"}, {status: 401});
   const files: Array<{file: File; folder: string; field: string}> = [];
@@ -151,7 +162,7 @@ export async function POST(request: Request) {
   } catch (error) {
     trace.fail(error instanceof OssUploadValidationError ? error.status : 503, undefined, error);
     await cleanup();
-    return NextResponse.json({error: error instanceof OssUploadValidationError ? error.message : "附件暂时无法保存，请稍后重试"}, {status: error instanceof OssUploadValidationError ? error.status : 503});
+    return correlate(NextResponse.json({error: error instanceof OssUploadValidationError ? error.message : "附件暂时无法保存，请稍后重试"}, {status: error instanceof OssUploadValidationError ? error.status : 503}));
   }
   try {
     trace.step("db_insert");
@@ -172,7 +183,7 @@ export async function POST(request: Request) {
   } catch (error) {
     trace.fail(503,undefined,error);
     await cleanup();
-    return persistenceFailureResponse(error, "资料暂时无法保存，请稍后重试");
+    return correlate(persistenceFailureResponse(error, "资料暂时无法保存，请稍后重试"));
   }
 }
 

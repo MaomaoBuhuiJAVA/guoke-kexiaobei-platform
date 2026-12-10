@@ -239,3 +239,13 @@ describe("parseAiChatStream", () => {
     });
   });
 });
+
+it("surfaces a failed server reply instead of silently treating it as empty", async () => {
+  const response=new Response('data: {"type":"error","message":"不要返回内部错误"}\n\n',{headers:{"Content-Type":"text/event-stream"}});
+  await expect(readAiChatResponse(response)).rejects.toThrow("请求未能完成，请重试。");
+});
+
+it("does not treat an interrupted stream as a completed reply", async () => {
+  const response = new Response('data: {"type":"delta","delta":"只收到一部分"}\n\n', {headers:{"Content-Type":"text/event-stream"}});
+  await expect(readAiChatResponse(response)).rejects.toMatchObject({kind:"incomplete"});
+});

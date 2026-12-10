@@ -1,5 +1,6 @@
-import {diagnosticMessage, reportMediaIssue} from "./science-media-diagnostics-client";
-import {isDiagnosticId, type MediaIssue} from "./science-media-diagnostics";
+import {captureSiteError,noteErrorAction,requestErrorTraceId,withErrorTrace} from "./site-error-report-client";
+import {errorStageHeader,isErrorStage,type ErrorIssue} from "./site-error-report";
+import {isDiagnosticId} from "./science-media-diagnostics";
 import {MAX_SCIENCE_UPLOAD_BYTES, type UploadProgress} from "./science-upload-policy";
 
 function statusMessage(status: number) {
@@ -23,43 +24,44 @@ export function uploadScienceVideoWithCover(file: File, onProgress: OnProgress) 
 
 /** Browser transfer and server persistence are distinct phases. Never retry a POST blindly. */
 function upload(file: File, folder: Folder, onProgress: OnProgress, videoCover = false): Promise<{url: string; coverUrl?: string}> {
-  const id = crypto.randomUUID();
   if (!file.size || file.size > MAX_SCIENCE_UPLOAD_BYTES) {
-    reportMediaIssue(id, !file.size ? "upload_empty" : "upload_too_large", 0, {folder,bytes:file.size});
-    return Promise.reject(new Error(diagnosticMessage(!file.size ? "请选择非空文件" : "每个文件最多 100 MB，请压缩后重试", id)));
+    return Promise.reject(new Error(!file.size ? "请选择非空文件" : "每个文件最多 100 MB，请压缩后重试"));
   }
+  const id = requestErrorTraceId();
+  noteErrorAction("upload","upload_start");
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/science-resources/upload");
-    xhr.setRequestHeader("X-Science-Upload-Id", id);
-    let settled = false, progress = 0; const started=Date.now();
+    if (id) xhr.setRequestHeader("X-Science-Upload-Id", id);
+    let settled = false;
     let timer: ReturnType<typeof setTimeout>, saving = false;
     const watchdog = (ms: number) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        fail(saving ? "服务器处理文件超时，请压缩视频后重试" : "上传长时间没有进展，请检查网络后重试", saving ? "save_timeout" : "transfer_stalled");
+        fail(saving ? "服务器处理文件超时，请压缩视频后重试" : "上传长时间没有进展，请检查网络后重试", "timeout");
         xhr.abort();
       }, ms);
     };
     const finishSending = () => {
-      if (!settled && !saving) {progress=100; saving = true; onProgress("saving"); watchdog(5 * 60_000);}
+      if (!settled && !saving) {saving = true; noteErrorAction("upload","upload_save"); onProgress("saving"); watchdog(5 * 60_000);}
     };
     xhr.upload.onprogress = e => {
       if (settled || saving) return;
       if (e.lengthComputable && e.total > 0 && e.loaded >= e.total) {finishSending(); return;}
       watchdog(90_000);
-      if (e.lengthComputable && e.total > 0) progress=Math.floor(100*e.loaded/e.total);
       onProgress(e.lengthComputable && e.total > 0 ? Math.floor(100 * e.loaded / e.total) : null);
     };
     xhr.upload.onload = finishSending;
-    const fail = (message: string, issue?: MediaIssue, traceId = id) => {
+    const fail = (message: string, issue?: ErrorIssue, traceId = id, stage = saving ? "save" : "transfer") => {
       if (settled) return;
       settled = true; clearTimeout(timer);
-      if (issue) reportMediaIssue(traceId, issue, xhr.status || 0, {folder,bytes:file.size,progress,saving,elapsedMs:Date.now()-started});
-      reject(new Error(diagnosticMessage(message, traceId)));
+      const status = xhr.status;
+      const reportId = issue ? captureSiteError({feature:"upload", stage, issue, traceId,
+        ...(status >= 400 && status <= 599 ? {status} : {})}) : undefined;
+      reject(new Error(withErrorTrace(message, reportId)));
     };
-    xhr.onerror = () => fail("网络连接中断，未能确认文件已保存，请检查网络后重试", "upload_network");
-    xhr.onabort = () => fail("上传已取消", "upload_cancelled");
+    xhr.onerror = () => fail("网络连接中断，未能确认文件已保存，请检查网络后重试", "network");
+    xhr.onabort = () => fail("上传已取消");
     xhr.onload = () => {
       if (settled) return;
       clearTimeout(timer);
@@ -67,9 +69,12 @@ function upload(file: File, folder: Folder, onProgress: OnProgress, videoCover =
       try {result = JSON.parse(xhr.responseText);} catch { /* Gateways can return HTML. */ }
       if (xhr.status < 200 || xhr.status >= 300 || typeof result?.url !== "string" || !result.url.startsWith("/api/media/uploads/science-resources/")) {
         const responseId = xhr.getResponseHeader("X-Science-Upload-Id");
-        fail(typeof result?.error === "string" ? result.error : statusMessage(xhr.status),
-          xhr.status >= 200 && xhr.status < 300 ? "invalid_response" : isDiagnosticId(responseId) ? undefined : "gateway_response",
-          isDiagnosticId(responseId) ? responseId : id); return;
+        const stage = xhr.getResponseHeader(errorStageHeader);
+        const issue = [408,504].includes(xhr.status) ? "timeout" : xhr.status >= 500 ? "server" :
+          xhr.status >= 200 && xhr.status < 300 ? "invalid" : undefined;
+        fail(typeof result?.error === "string" ? result.error : statusMessage(xhr.status),issue,
+          isDiagnosticId(responseId) ? responseId : id,isErrorStage("upload",stage) ? stage : undefined);
+        return;
       }
       const coverUrl = videoCover && typeof result.coverUrl === "string" &&
         /^\/api\/media\/uploads\/science-resources\/covers\/[a-f0-9-]{36}-video-cover\.jpg$/u.test(result.coverUrl)
@@ -79,6 +84,6 @@ function upload(file: File, folder: Folder, onProgress: OnProgress, videoCover =
     const form = new FormData(); form.set("file", file); form.set("folder", folder);
     if (videoCover) form.set("videoCover", "1");
     onProgress(0); watchdog(90_000);
-    try {xhr.send(form);} catch {fail("无法开始上传，请检查网络后重试", "upload_start_failed");}
+    try {xhr.send(form);} catch {fail("无法开始上传，请检查网络后重试", "network");}
   });
 }

@@ -99,6 +99,8 @@ describe("science resource creation", () => {
     }));
 
     expect(response.status).toBe(503);
+    expect(response.headers.get("x-guoke-error-stage")).toBe("db_insert");
+    expect(response.headers.get("x-guoke-error-id")).toMatch(/^[0-9a-f-]{36}$/);
     await expect(response.json()).resolves.toEqual({
       error: "资料库连接未配置，暂时无法保存。",
       code: "DATABASE_UNAVAILABLE",

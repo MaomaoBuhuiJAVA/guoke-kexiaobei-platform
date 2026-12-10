@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { browserErrorReporter } from "./site-error-report-client";
 import { uploadScienceMaterial, uploadScienceVideoWithCover } from "./science-upload-client";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -64,20 +65,36 @@ it.each([[413,"文件大小"],[504,"超时"]])("shows the gateway failure for an
 it("continues past three minutes while data is moving, then bounds the server wait", async () => {
   vi.useFakeTimers();
   try {
-    let xhr!: Fake;
-    class Fake {upload: {onprogress?: (e: {lengthComputable:boolean;loaded:number;total:number})=>void;onload?:()=>void}={}; setRequestHeader(){} getResponseHeader(){return null;} open(){} send(){xhr=this;} abort(){} }
+    const started: Fake[] = [];
+    class Fake {upload: {onprogress?: (e: {lengthComputable:boolean;loaded:number;total:number})=>void;onload?:()=>void}={}; setRequestHeader(){} getResponseHeader(){return null;} open(){} send(){started.push(this);} abort(){} }
     vi.stubGlobal("XMLHttpRequest",Fake);
     const progress=vi.fn(), promise=uploadScienceMaterial(new File(["v"],"v.mp4"),"videos",progress);
+    const [xhr] = started;
     for(let i=1;i<=4;i++) {vi.advanceTimersByTime(60_000); xhr.upload.onprogress?.({lengthComputable:true,loaded:i,total:5});}
     xhr.upload.onload?.(); expect(progress).toHaveBeenLastCalledWith("saving");
     vi.advanceTimersByTime(300_000); await expect(promise).rejects.toThrow("处理文件超时");
   } finally {vi.useRealTimers();}
 });
 
-it("uses the same troubleshooting ID for a gateway error and its best-effort report",async()=>{
-  const fetcher=vi.fn().mockResolvedValue(new Response(null,{status:204}));vi.stubGlobal("fetch",fetcher);
+it("previews a gateway fault and only sends its fixed fields when automatic sending is enabled",async()=>{
+  const fetcher=vi.fn().mockResolvedValue(Response.json({ok:true},{status:201}));vi.stubGlobal("fetch",fetcher);
+  vi.stubGlobal("window", {});
   let id="";
   vi.stubGlobal("XMLHttpRequest",class {status=504;responseText="gateway"; upload={};onload?:()=>void;open(){} setRequestHeader(_:string,v:string){id=v;} getResponseHeader(){return null;} send(){this.onload?.();}});
-  await expect(uploadScienceMaterial(new File(["v"],"private.mp4"),"videos",()=>{})).rejects.toThrow(`排查编号：${id}`);
-  expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({id,issue:"gateway_response",status:504,context:{bytes:1,folder:"videos",elapsedMs:expect.any(Number),progress:0,saving:false}});
+  const reporter=browserErrorReporter();
+  reporter.setEnabled(false);
+  const submit=()=>uploadScienceMaterial(new File(["v"],"private.mp4"),"videos",()=>{});
+  await expect(submit()).rejects.toThrow(`排查编号：${id}`);
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(reporter.getSnapshot().latest).toEqual({id:expect.any(String),traceId:id,feature:"upload",stage:"transfer",issue:"timeout",status:504,actions:["upload_start"]});
+  reporter.setEnabled(true);
+  try {
+    await expect(submit()).rejects.toThrow(`排查编号：${id}`);
+    await reporter.flush();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0][0]).toBe("/api/site-error-reports");
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual(reporter.getSnapshot().latest);
+    expect(fetcher.mock.calls[0][1].body).not.toMatch(/private|mp4|bytes|videos/);
+    expect(reporter.getSnapshot().delivery).toBe("sent");
+  } finally {reporter.setEnabled(false);}
 });

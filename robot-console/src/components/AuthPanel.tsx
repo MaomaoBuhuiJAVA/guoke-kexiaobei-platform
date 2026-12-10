@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
 import { withAuthRequestTimeout } from "@/lib/auth-request-timeout";
+import {captureSiteError,noteErrorAction,requestErrorTraceId,responseErrorTrace,withErrorTrace} from "@/lib/site-error-report-client";
+import {errorTraceHeader,type ErrorIssue} from "@/lib/site-error-report";
 import { BrandLogo } from "@/components/BrandLogo";
 import {SmsCodeField, type SmsCodeValue} from "./SmsCodeField";
 import type {SmsPurpose} from "@/lib/sms/config";
@@ -111,18 +113,28 @@ export function AuthPanel({ initialUser, initialMode = "login", returnTo, smsAva
         ? { name: form.name.trim(), username: form.username.trim(), phone: form.phone.trim(), accountType: form.accountType, ...(form.accountType === "TEACHER" ? { teacherCode: form.teacherCode } : {}), password: form.password, acceptedPolicies }
         : { identifier: form.identifier.trim(), password: form.password, acceptedPolicies };
 
+    noteErrorAction("auth", "auth_open");
+    noteErrorAction("auth", isSmsLogin ? "sms_login_submit" : isLoginMode ? "login_submit" : "account_submit");
+    const requestId = requestErrorTraceId();
+    const reportFailure = (issue: ErrorIssue, response?: Response) => {
+      const trace = response && responseErrorTrace(response, "auth", "request");
+      return captureSiteError({feature:"auth",stage:trace?.stage ?? "request",issue,traceId:trace?.traceId ?? requestId,
+        ...(response && !response.ok ? {status:response.status} : {})});
+    };
     setBusy(true);
     try {
-      const { ok, data } = await withAuthRequestTimeout(async (signal) => {
+      const { response, data } = await withAuthRequestTimeout(async (signal) => {
         const response = await fetch(endpoint, {
-          method: "POST", headers: { "Content-Type": "application/json" },
+          method: "POST", headers: {"Content-Type":"application/json", ...(requestId ? {[errorTraceHeader]:requestId} : {})},
           body: JSON.stringify(payload), signal,
         });
-        const data = await response.json().catch(() => null) as { error?: string; user?: SessionUser; ok?: boolean; registered?: boolean; requiresLogin?: boolean } | null;
-        return { ok: response.ok, data };
+        const data = await response.json().catch((error:unknown) => {if (signal.aborted || error instanceof TypeError) throw error; return null;}) as { error?: string; user?: SessionUser; ok?: boolean; registered?: boolean; requiresLogin?: boolean } | null;
+        return { response, data };
       });
-      if (!ok) {
-        setFeedback({ kind: "error", text: data?.error || "暂时无法完成操作，请稍后再试。" });
+      if (!response.ok) {
+        const issue = response.status === 408 || response.status === 504 ? "timeout" : response.status >= 500 ? "server" : undefined;
+        const fallback = "暂时无法完成操作，请稍后再试。";
+        setFeedback({kind:"error",text:issue ? withErrorTrace(fallback,reportFailure(issue,response)) : data?.error || fallback});
         return;
       }
       if (isReset && data?.ok) {
@@ -154,10 +166,11 @@ export function AuthPanel({ initialUser, initialMode = "login", returnTo, smsAva
         setSmsValues({});
         router.refresh();
       } else {
-        setFeedback({ kind: "error", text: "暂时无法确认操作结果，请稍后再试。" });
+        setFeedback({kind:"error",text:withErrorTrace("暂时无法确认操作结果，请稍后再试。",reportFailure("invalid",response))});
       }
-    } catch {
-      setFeedback({ kind: "error", text: "连接暂时中断了，请稍后重试。" });
+    } catch (error) {
+      const timedOut = error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError");
+      setFeedback({kind:"error",text:withErrorTrace(timedOut ? "请求等待超时，请稍后重试。" : "连接暂时中断了，请稍后重试。",reportFailure(timedOut ? "timeout" : "network"))});
     } finally {
       setBusy(false);
     }

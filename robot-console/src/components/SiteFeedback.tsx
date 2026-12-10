@@ -3,6 +3,7 @@
 import {useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent} from "react";
 import {MessageSquareText, X} from "lucide-react";
 import styles from "./SiteFeedback.module.css";
+import {SiteErrorReportSettings} from "./SiteErrorReportSettings";
 
 const guideKey = "guoke.feedback.guide.v1";
 const subscribe = () => () => {};
@@ -107,6 +108,7 @@ export function SiteFeedback() {
           {error && <p className={styles.error} role="alert">{error}</p>}
           <button className={styles.primary} disabled={busy} type="submit">{busy ? "正在提交…" : "提交建议"}</button>
         </form>}
+        <SiteErrorReportSettings />
       </dialog>
     </aside>
   );

@@ -1,6 +1,7 @@
 import {MAX_SCIENCE_UPLOAD_BYTES as MAX_UPLOAD_BYTES} from "@/lib/science-upload-policy";
 import {authorizeScienceWrite} from "@/lib/science-write-access";
 import {uploadTrace} from "@/lib/science-failure-log";
+import {errorStageHeader,isErrorStage} from "@/lib/site-error-report";
 import {isDiagnosticId} from "@/lib/science-media-diagnostics";
 import {NextResponse} from "next/server";
 import {checkPublicRateLimit} from "@/lib/public-rate-limit";
@@ -16,7 +17,10 @@ export async function POST(request: Request) {
   function finish(response: Response, reason?: string, error?: unknown) {
     response.headers.set("X-Science-Upload-Id", id);
     response.headers.set("Cache-Control", "no-store");
-    if (!response.ok) trace.fail(response.status, reason, error);
+    if (!response.ok) {
+      trace.fail(response.status, reason, error);
+      if (isErrorStage("upload",trace.current)) response.headers.set(errorStageHeader,trace.current);
+    }
     return response;
   }
   try {

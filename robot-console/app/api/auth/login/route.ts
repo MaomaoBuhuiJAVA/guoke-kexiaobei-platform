@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { createSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {normalizeUsername} from "@/lib/username";
+import {startSiteErrorTrace} from "@/lib/site-error-trace";
 
 export async function POST(request: Request) {
   const reply = (body: Record<string, unknown>, status: number) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -29,12 +30,15 @@ export async function POST(request: Request) {
   const username = phone ? null : normalizeUsername(identifier);
   const password = value.password;
   if ((!phone && !username) || !password || Buffer.byteLength(password, "utf8") > 128) return reply({ error: "请填写有效的用户名或手机号和密码" }, 400);
+  const trace=startSiteErrorTrace(request,"auth");
+  let stage="credentials";
   try {
     const user = await prisma.user.findUnique({ where: phone ? {phone} : {username: username!} });
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) return reply({ error: "用户名、手机号或密码不正确" }, 401);
+    stage="session";
     const sessionUser = { id: user.id, name: user.name, username: user.username, phone: user.phone, role: user.role, accountType: user.accountType, identityVerified: user.identityVerified };
     await prisma.user.update({where: {id: user.id}, data: {lastLoginAt: new Date(), lastLoginMethod: "password"}});
     await createSession({...sessionUser, sessionVersion: user.sessionVersion});
     return reply({ user: sessionUser }, 200);
-  } catch { return reply({ error: "登录服务暂时无法连接，请稍后重试" }, 503); }
+  } catch (error) { return trace.respond(reply({ error: "登录服务暂时无法连接，请稍后重试" }, 503),stage,error); }
 }

@@ -17,7 +17,7 @@ import {requestedPresentation, presentationPrompt, PresentationPageCountError} f
 import {requestedLessonPlanDocument} from "./lesson-plan-request";
 
 export type NativeChatBody = {message:string;history?:ConversationMessage[];voiceCall?:boolean;targetResourceId?:string;attachment?:File;documentUrl?:string;workflowState?:unknown};
-type WorkflowOptions = {signal?:AbortSignal;onEvent?:(event:AiChatStreamEvent)=>void;catalog?:ScienceKnowledgeItem[];requestUrl?:string;remoteDocument?:RemoteDocumentOptions};
+type WorkflowOptions = {signal?:AbortSignal;onEvent?:(event:AiChatStreamEvent)=>void;onFailure?:(result:AgentFailureResult,error:unknown)=>void;catalog?:ScienceKnowledgeItem[];requestUrl?:string;remoteDocument?:RemoteDocumentOptions};
 
 function failure(code:AgentFailureResult["code"],message:string):AgentFailureResult {return {kind:"degraded",code,message,retry:true};}
 const resourceReasoningPrompt = `${taskPrompt("chat")}\n\n【园本资源未命中时】\n检索未找到与用户问题精确匹配的园本资源时，不要把“资料库没有返回内容”当作最终答复。直接运用科学知识回答问题；用户要求设计实验时，提供明确标注为“原创建议（非园本库条目）”的方案。不要编造园本资源名称、链接、资源编号或声称来自本园。涉及明火、燃烧、高温或燃料时，不得给出幼儿参与的点火或燃烧步骤，不得声称水、湿手或手套可以避免烫伤；改用不使用真火和燃料的视频/图片观察，幼儿只观察和讨论。若用户明确查找某个标题或某条资源的媒体内容，则诚实说明未找到，不要用原创内容冒充检索结果。`;
@@ -286,6 +286,7 @@ export async function runTeachingWorkflow(body:NativeChatBody, options:WorkflowO
     const code=error instanceof ModelUnavailableError?"model_unavailable":(body.attachment || documentUrl) && !result.attachment?"attachment_unavailable":error instanceof SyntaxError?"invalid_result":"generation_failed";
     const message=error instanceof ModelUnavailableError || error instanceof PresentationPageCountError ? error.message :code==="attachment_unavailable"?"附件未能完整读取，请检查格式后重新上传。":"本次生成未完成，请重试；已完成的文字内容会保留。";
     result.agentResult=failure(code,message);result.reply=result.reply||message;
+    options.onFailure?.(result.agentResult,error);
     if (!result.workflowState?.draft && state) result.workflowState = state;
     if((body.attachment || documentUrl)&&!result.attachment)result.attachment={name:body.attachment?.name || "在线文档",status:"unavailable",message};
     return result;
