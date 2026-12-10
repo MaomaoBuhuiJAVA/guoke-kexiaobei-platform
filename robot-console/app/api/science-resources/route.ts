@@ -135,8 +135,17 @@ export async function POST(request: Request) {
   try {
     for (const {file, folder, field} of files) {
       trace.file(folder,file.size); trace.step("validate");
-      const uploaded = await persistOssUpload(file, {folder: `science-resources/${folder}`, maxBytes: MAX_INLINE_UPLOAD_BYTES, stage:trace.step, observe:trace.observe});
+      const uploaded = await persistOssUpload(file, {
+        folder: `science-resources/${folder}`, maxBytes: MAX_INLINE_UPLOAD_BYTES, stage:trace.step, observe:trace.observe,
+        videoCover: field === "videoUrl" && resourceInput.category === "科学诗" && !resourceInput.coverUrl ? {
+          onFailure: error => trace.fail(201, "video_cover_fallback", error),
+        } : undefined,
+      });
       storedKeys.push(uploaded.key);
+      if (uploaded.coverKey && uploaded.coverUrl) {
+        storedKeys.push(uploaded.coverKey);
+        resourceInput.coverUrl = uploaded.coverUrl;
+      }
       Object.assign(resourceInput, {[field]: uploaded.url});
     }
   } catch (error) {

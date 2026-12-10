@@ -2,7 +2,7 @@ import type {ObserveVideo} from "./science-failure-log";
 import type {UploadStage} from "./science-media-diagnostics";
 import { createOssClient, mediaRouteUrl } from "./oss-media";
 
-import {withPlayableScienceVideo} from "./science-video";
+import {extractScienceVideoCover, withPlayableScienceVideo} from "./science-video";
 import {OssUploadValidationError} from "./upload-error";
 export {OssUploadValidationError} from "./upload-error";
 
@@ -60,7 +60,10 @@ export async function discardScienceUpload(key: string): Promise<void> {
 }
 
 /** Private objects become readable only when a database record grants access. */
-export async function persistOssUpload(file: File, {folder, maxBytes, stage, observe}: {folder: string; maxBytes: number; stage?: (s: UploadStage) => void; observe?: ObserveVideo}): Promise<{url: string; key: string}> {
+export async function persistOssUpload(file: File, {folder, maxBytes, stage, observe, videoCover}: {
+  folder: string; maxBytes: number; stage?: (s: UploadStage) => void; observe?: ObserveVideo;
+  videoCover?: {onFailure: (error: unknown) => void};
+}): Promise<{url: string; key: string; coverUrl?: string; coverKey?: string}> {
   if (!/^(?:science-resources\/(?:poems|stories|supporting|covers|videos)|science-resource-covers|student-works\/[a-zA-Z0-9_-]{1,160})$/u.test(folder)) throw new OssUploadValidationError("文件保存路径无效");
   if (!file.name.trim() || !file.size) throw new OssUploadValidationError("请选择有效文件", 400, "empty_file");
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || file.size > maxBytes) throw new OssUploadValidationError("文件超过大小限制", 413, "size_limit");
@@ -70,15 +73,28 @@ export async function persistOssUpload(file: File, {folder, maxBytes, stage, obs
   const name = scienceVideo ? `${originalName.replace(/\.[^.]*$/u, "") || "video"}.mp4` : originalName;
   const key = `uploads/${folder}/${crypto.randomUUID()}-${name}`;
   const headers = {"Content-Type": scienceVideo ? "video/mp4" : contentType, "x-oss-object-acl": "private", "x-oss-forbid-overwrite": "true"};
+  let coverKey: string | undefined;
   if (scienceVideo) {
-    await withPlayableScienceVideo(file, maxBytes, localPath => {
+    await withPlayableScienceVideo(file, maxBytes, async localPath => {
       stage?.("oss_put");
-      return createOssClient().put(key, localPath, {headers, timeout: 120_000});
+      const client = createOssClient();
+      await client.put(key, localPath, {headers, timeout: 120_000});
+      if (folder === "science-resources/videos" && videoCover) {
+        stage?.("video_cover");
+        try {
+          const bytes = await extractScienceVideoCover(localPath, observe);
+          const posterKey = `uploads/science-resources/covers/${crypto.randomUUID()}-video-cover.jpg`;
+          await client.put(posterKey, bytes, {headers: {...headers, "Content-Type": "image/jpeg"}, timeout: 12_000});
+          coverKey = posterKey;
+        } catch (error) {
+          videoCover.onFailure(error);
+        }
+      }
     }, stage, observe);
   } else {
     const bytes = Buffer.from(await file.arrayBuffer());
     stage?.("oss_put");
     await createOssClient().put(key, bytes, {headers});
   }
-  return {url: mediaRouteUrl(key), key};
+  return {url: mediaRouteUrl(key), key, ...(coverKey ? {coverKey, coverUrl: mediaRouteUrl(coverKey)} : {})};
 }

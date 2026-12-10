@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { uploadScienceMaterial } from "./science-upload-client";
+import { uploadScienceMaterial, uploadScienceVideoWithCover } from "./science-upload-client";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -19,6 +19,25 @@ it("uploads through the website, reports progress and returns the durable media 
   expect(form?.get("file")).toBeInstanceOf(File);
   expect(progress).toEqual([0, 50, "saving", 100]);
   expect(result).toBe("/api/media/uploads/science-resources/poems/poem.txt");
+});
+
+it.each([
+  "/api/media/uploads/science-resources/covers/96756205-ab3a-4ed4-9b19-96ea737b6ba3-video-cover.jpg",
+  "https://example.invalid/cover.jpg",
+  undefined,
+])("requests and accepts only the server video cover path (%s)", async coverUrl => {
+  const url = "/api/media/uploads/science-resources/videos/poem.mp4";
+  vi.stubGlobal("XMLHttpRequest", class {
+    status = 201; responseText = JSON.stringify({url, coverUrl}); upload = {}; onload?: () => void;
+    setRequestHeader() {} open() {} send(form: FormData) {
+      expect(form.get("folder")).toBe("videos");
+      expect(form.get("videoCover")).toBe("1");
+      this.onload?.();
+    }
+  });
+  await expect(uploadScienceVideoWithCover(new File(["video"], "a.mp4"), () => {})).resolves.toEqual({
+    url, coverUrl: coverUrl?.startsWith("/api/media/") ? coverUrl : undefined,
+  });
 });
 
 it("rejects failed or invalid responses instead of claiming the upload is saved", async () => {

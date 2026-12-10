@@ -32,8 +32,13 @@ export async function POST(request: Request) {
     if (!(file instanceof File) || typeof value !== "string" || !folders.has(value)) return finish(NextResponse.json({error:"请选择有效文件及资料类型"}, {status:400}), "invalid_fields");
     const folder = value; trace.file(folder,file.size);
     if (folder === "videos") validateScienceVideo(file);
-    const stored = await persistOssUpload(file, {folder:`science-resources/${folder}`, maxBytes:MAX_UPLOAD_BYTES, stage:trace.step, observe:trace.observe});
-    return finish(NextResponse.json({url:stored.url}, {status:201}), "saved");
+    const stored = await persistOssUpload(file, {
+      folder:`science-resources/${folder}`, maxBytes:MAX_UPLOAD_BYTES, stage:trace.step, observe:trace.observe,
+      videoCover: folder === "videos" && form.get("videoCover") === "1" ? {
+        onFailure: error => trace.fail(201, "video_cover_fallback", error),
+      } : undefined,
+    });
+    return finish(NextResponse.json({url:stored.url, coverUrl:stored.coverUrl}, {status:201}), "saved");
   } catch (error) {
     const status = error instanceof OssUploadValidationError ? error.status : trace.current === "multipart" ? 400 : 503;
     const message = error instanceof OssUploadValidationError ? error.message : trace.current === "multipart" ? "上传请求格式无效" : "文件暂时无法保存，请稍后重试";

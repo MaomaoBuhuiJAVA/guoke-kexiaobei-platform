@@ -36,7 +36,7 @@ test("offers an optional cover-image upload and includes it in the material subm
 });
 
 test("uploads files through the server-side OSS endpoint before submitting for review", () => {
-  assert.match(component, /import \{ uploadScienceMaterial \} from "@\/lib\/science-upload-client"/);
+  assert.match(component, /import \{ uploadScienceMaterial, uploadScienceVideoWithCover \} from "@\/lib\/science-upload-client"/);
   assert.match(uploadClient, /xhr\.open\("POST", "\/api\/science-resources\/upload"\)/);
   assert.match(uploadClient, /xhr\.upload\.onload = finishSending/);
   assert.match(component, /uploadMaterialFile\(videoFile, category === "科学故事" \? "stories" : "videos", onUploadProgress\)/);
@@ -72,7 +72,11 @@ test("uses the first story-video frame as a WebP cover before submitting the sto
   assert.match(submitFlow, /if \(storyCover\)/);
 });
 
-test("defers automatic poem cover generation until after review", () => {
+test("requests a poster for poem videos unless the teacher supplied a cover", () => {
+  assert.match(component, /if \(videoFile && category === "科学诗" && !coverFile\) \{\s*const video = await uploadScienceVideoWithCover\(videoFile, onUploadProgress\);\s*requestBody\.set\("videoUrl", video.url\);\s*if \(video.coverUrl\) requestBody\.set\("coverUrl", video.coverUrl\);/);
+});
+
+test("defers the automatic poem illustration fallback until after review", () => {
   const review = fs.readFileSync(path.resolve("app/api/science-literature/[id]/review/route.ts"), "utf8");
   assert.doesNotMatch(component, /fetch\("\/api\/science-resources\/generate-cover"/);
   assert.match(review, /category === "科学诗" && !validation\.value\.coverUrl/);

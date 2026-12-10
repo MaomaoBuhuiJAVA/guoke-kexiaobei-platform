@@ -4,7 +4,7 @@ import {execFile} from "node:child_process";
 import {Readable} from "node:stream";
 import type {ReadableStream as NodeReadableStream} from "node:stream/web";
 import {createWriteStream} from "node:fs";
-import {mkdtemp, rm, stat} from "node:fs/promises";
+import {mkdtemp, readFile, rm, stat} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {pipeline} from "node:stream/promises";
@@ -27,6 +27,17 @@ async function tool(name: "ffmpeg" | "ffprobe", args: string[], timeout: number,
     throw new OssUploadValidationError(`${error.killed || error.signal ? "视频处理超时" : "视频无法读取或转换"}，${advice}`, 422, error.killed || error.signal ? "tool_timeout" : "tool_failed", {cause:e});
   }
 }
+/** Takes the first decoded frame of the validated local MP4, never a URL. */
+export async function extractScienceVideoCover(localPath: string, observe?: ObserveVideo) {
+  const poster = path.join(path.dirname(localPath), "cover.jpg");
+  await tool("ffmpeg", ["-nostdin", "-xerror", "-filter_threads", "1", "-threads", "1", ...safeInput, "-i", localPath,
+    "-map", "0:V:0", "-frames:v", "1", "-vf", "scale=w='min(960,iw)':h='min(960,ih)':force_original_aspect_ratio=decrease,setsar=1",
+    "-c:v", "mjpeg", "-q:v", "3", "-threads:v", "1", "-update", "1", poster], 12_000, observe);
+  const bytes = await readFile(poster);
+  if (!bytes.length || bytes.length > 4 * 1024 * 1024) throw new Error("Invalid video cover size");
+  return bytes;
+}
+
 type Track = {index:number; codec_type:string; codec_name:string; pix_fmt?:string; width?:number; height?:number; profile?:string; disposition?:{attached_pic?:number}};
 
 /** No user paths, subprocess shell, remote protocols or parallel full-file encodes. */

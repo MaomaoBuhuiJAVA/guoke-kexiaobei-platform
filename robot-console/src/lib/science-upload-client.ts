@@ -10,8 +10,19 @@ function statusMessage(status: number) {
   return "文件暂时无法上传，请稍后重试";
 }
 
+type Folder = "poems" | "stories" | "supporting" | "covers" | "videos";
+type OnProgress = (progress: UploadProgress) => void;
+
+export async function uploadScienceMaterial(file: File, folder: Folder, onProgress: OnProgress): Promise<string> {
+  return (await upload(file, folder, onProgress)).url;
+}
+
+export function uploadScienceVideoWithCover(file: File, onProgress: OnProgress) {
+  return upload(file, "videos", onProgress, true);
+}
+
 /** Browser transfer and server persistence are distinct phases. Never retry a POST blindly. */
-export function uploadScienceMaterial(file: File, folder: "poems" | "stories" | "supporting" | "covers" | "videos", onProgress: (progress: UploadProgress) => void): Promise<string> {
+function upload(file: File, folder: Folder, onProgress: OnProgress, videoCover = false): Promise<{url: string; coverUrl?: string}> {
   const id = crypto.randomUUID();
   if (!file.size || file.size > MAX_SCIENCE_UPLOAD_BYTES) {
     reportMediaIssue(id, !file.size ? "upload_empty" : "upload_too_large", 0, {folder,bytes:file.size});
@@ -52,7 +63,7 @@ export function uploadScienceMaterial(file: File, folder: "poems" | "stories" | 
     xhr.onload = () => {
       if (settled) return;
       clearTimeout(timer);
-      let result: {url?: unknown; error?: unknown} | null = null;
+      let result: {url?: unknown; coverUrl?: unknown; error?: unknown} | null = null;
       try {result = JSON.parse(xhr.responseText);} catch { /* Gateways can return HTML. */ }
       if (xhr.status < 200 || xhr.status >= 300 || typeof result?.url !== "string" || !result.url.startsWith("/api/media/uploads/science-resources/")) {
         const responseId = xhr.getResponseHeader("X-Science-Upload-Id");
@@ -60,9 +71,13 @@ export function uploadScienceMaterial(file: File, folder: "poems" | "stories" | 
           xhr.status >= 200 && xhr.status < 300 ? "invalid_response" : isDiagnosticId(responseId) ? undefined : "gateway_response",
           isDiagnosticId(responseId) ? responseId : id); return;
       }
-      settled = true; onProgress(100); resolve(result.url);
+      const coverUrl = videoCover && typeof result.coverUrl === "string" &&
+        /^\/api\/media\/uploads\/science-resources\/covers\/[a-f0-9-]{36}-video-cover\.jpg$/u.test(result.coverUrl)
+        ? result.coverUrl : undefined;
+      settled = true; onProgress(100); resolve({url: result.url, coverUrl});
     };
     const form = new FormData(); form.set("file", file); form.set("folder", folder);
+    if (videoCover) form.set("videoCover", "1");
     onProgress(0); watchdog(90_000);
     try {xhr.send(form);} catch {fail("无法开始上传，请检查网络后重试", "upload_start_failed");}
   });

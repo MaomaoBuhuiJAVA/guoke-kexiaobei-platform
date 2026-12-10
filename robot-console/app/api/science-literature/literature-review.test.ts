@@ -79,6 +79,18 @@ it("publishes poem text and video, then schedules cover generation outside the r
   expect(generate).toHaveBeenCalledWith("POEM-published", expect.objectContaining(payload));
 });
 
+it("publishes the teacher-group poem video cover instead of scheduling an illustration", async () => {
+  const coverUrl = "/api/media/uploads/science-resources/covers/96756205-ab3a-4ed4-9b19-96ea737b6ba3-video-cover.jpg";
+  tx.scienceLiteratureSubmission.findUnique.mockResolvedValue({category: payload.category, payload: {...payload, coverUrl}});
+  expect((await decide()).status).toBe(200);
+  expect(tx.scienceKnowledgeResource.createMany).toHaveBeenCalledWith({data:[
+    expect.objectContaining({resourceType:"图片资源", title:"风 · 封面", publicPath:coverUrl, isPublic:true}),
+    expect.objectContaining({resourceType:"视频资源", externalUrl:payload.videoUrl, isPublic:true}),
+  ]});
+  expect(invalidate).toHaveBeenCalledWith("science-knowledge", {expire:0});
+  expect(schedule).not.toHaveBeenCalled();
+});
+
 it.each(["科学诗", "科学故事"])("preserves %s cover and attachments on approval", async (category) => {
   const coverUrl = "/api/media/uploads/science-resources/covers/manual.webp";
   const documentUrl = "/api/media/uploads/science-resources/supporting/notes.pdf";

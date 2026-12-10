@@ -12,7 +12,7 @@ import {sortSciencePopularity} from "@/lib/science-social";
 import Link from "next/link";
 import {uploadLabel, type UploadProgress} from "@/lib/science-upload-policy";
 import {playbackFailure} from "@/lib/science-media-diagnostics-client";
-import { uploadScienceMaterial } from "@/lib/science-upload-client";
+import { uploadScienceMaterial, uploadScienceVideoWithCover } from "@/lib/science-upload-client";
 import { AnimatePresence, motion } from "motion/react";
 import {
   BookOpen,
@@ -995,7 +995,7 @@ function ScienceMaterialDialog({
 
         <form className="science-material-dialog__form" onSubmit={handleSubmit}>
           <p className="science-material-dialog__hint">
-            带 <b>*</b> 的信息为必填项。材料审核通过后公开。{isPoem ? "未上传封面时，审核通过后自动生成卡通封面。" : "未上传封面时，优先使用视频首帧。"}
+            带 <b>*</b> 的信息为必填项。材料审核通过后公开。{isPoem ? "未上传封面时优先使用视频首帧；没有视频或取帧失败时，审核通过后自动生成卡通封面。" : "未上传封面时，优先使用视频首帧。"}
           </p>
 
           <ScienceDraftStatus status={status} onRetry={() => void retry()} disabled={submitting} />
@@ -1117,7 +1117,7 @@ function ScienceMaterialDialog({
                 <span>封面图片（可选）</span>
                 <label className="science-material-dialog__file-picker">
                   <Upload size={17} />
-                  <span>{coverFile ? coverFile.name : isPoem ? "不上传则自动生成卡通封面" : "不上传则使用视频首帧"}</span>
+                  <span>{coverFile ? coverFile.name : isPoem ? "不上传则优先使用视频首帧" : "不上传则使用视频首帧"}</span>
                   <input
                     type="file"
                     accept="image/*,.jpg,.jpeg,.png,.webp"
@@ -1376,7 +1376,11 @@ function ScienceLabContent({
         const coverUrl = await uploadMaterialFile(coverFile, "covers", onUploadProgress);
         requestBody.set("coverUrl", coverUrl);
       }
-      if (videoFile) {
+      if (videoFile && category === "科学诗" && !coverFile) {
+        const video = await uploadScienceVideoWithCover(videoFile, onUploadProgress);
+        requestBody.set("videoUrl", video.url);
+        if (video.coverUrl) requestBody.set("coverUrl", video.coverUrl);
+      } else if (videoFile) {
         const [videoUrl, storyCover] = await Promise.all([
           uploadMaterialFile(videoFile, category === "科学故事" ? "stories" : "videos", onUploadProgress),
           category === "科学故事" && !coverFile ? extractVideoFirstFrame(videoFile) : Promise.resolve(null),

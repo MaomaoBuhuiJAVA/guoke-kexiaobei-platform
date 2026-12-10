@@ -13,9 +13,9 @@ git checkout -q --detach FETCH_HEAD
 test "$(git rev-parse HEAD)" = "$commit"
 # Build only the readers, codecs and filters required by uploads, not desktop/GUI dependencies.
 ./configure --disable-autodetect --disable-everything --disable-network --disable-doc --disable-debug --disable-ffplay --disable-avdevice --enable-gpl --enable-libx264 \
-  --enable-protocol=file,pipe,fd --enable-demuxer=mov,matroska,avi --enable-muxer=mp4,framemd5 \
+  --enable-protocol=file,pipe,fd --enable-demuxer=mov,matroska,avi --enable-muxer=mp4,framemd5,image2 \
   --enable-parser=h264,hevc,vp8,vp9,av1,mpeg4video,aac,opus,mpegaudio --enable-decoder=h264,hevc,vp8,vp9,av1,mpeg4,mjpeg,aac,opus,vorbis,mp3,ac3,pcm_s16le,pcm_s24le \
-  --enable-encoder=libx264,aac,rawvideo --enable-filter=scale,format,aformat,aresample,transpose,hflip,vflip,rotate,buffer,buffersink,abuffer,abuffersink,null,anull --enable-bsf=aac_adtstoasc
+  --enable-encoder=libx264,aac,rawvideo,mjpeg --enable-filter=scale,setsar,format,aformat,aresample,transpose,hflip,vflip,rotate,buffer,buffersink,abuffer,abuffersink,null,anull --enable-bsf=aac_adtstoasc
 make -j"$(nproc)" ffmpeg ffprobe
 mkdir -p "$out/lib" "$out/bin"
 for name in ffmpeg ffprobe; do

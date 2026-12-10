@@ -6,4 +6,4 @@ export const mediaIssueTypes = [
 ] as const;
 export type MediaIssue = typeof mediaIssueTypes[number];
 export const isDiagnosticId = (v: unknown): v is string => typeof v === "string" && v.length === 36 && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(v);
-export type UploadStage = "authorize" | "rate_limit" | "multipart" | "validate" | "video_temp" | "video_probe" | "video_encode" | "video_frame" | "oss_put";
+export type UploadStage = "authorize" | "rate_limit" | "multipart" | "validate" | "video_temp" | "video_probe" | "video_encode" | "video_frame" | "video_cover" | "oss_put";

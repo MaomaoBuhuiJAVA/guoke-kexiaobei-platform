@@ -23,6 +23,10 @@ import {createOssClient} from "@/lib/oss-media";
 vi.mock("@/lib/oss-media", async importOriginal => ({...await importOriginal<object>(), createOssClient: vi.fn()}));
 import {getScienceKnowledgeItem, getScienceKnowledgeSummaries} from "@/lib/science-data";
 import { GET, PATCH, POST } from "./route";
+vi.mock("@/lib/science-video", () => ({
+  withPlayableScienceVideo: async (_file: File, _limit: number, save: (path: string) => Promise<void>) => save("playable.mp4"),
+  extractScienceVideoCover: async () => Buffer.from([0xff, 0xd8, 0xff]),
+}));
 
 function jsonRequest(body: Record<string, unknown>) {
   return new Request("http://localhost/api/science-resources", {
@@ -127,6 +131,22 @@ describe("science resource creation", () => {
     expect(response.status).toBe(503);
     expect(put).toHaveBeenCalledOnce();
     expect(remove).toHaveBeenCalledWith(put.mock.calls[0][0]);
+  });
+  it.each([true, false])("tracks an inline poem video and its poster for submission and rollback (db error: %s)", async dbError => {
+    const put = vi.fn().mockResolvedValue({}), remove = vi.fn().mockResolvedValue({});
+    vi.mocked(createOssClient).mockReturnValue({put, delete: remove} as never);
+    if (dbError) vi.mocked(prisma.scienceLiteratureSubmission.create).mockRejectedValue(new Error("database unavailable"));
+    const form = new FormData();
+    for (const [key, value] of Object.entries({category: "科学诗", title: "风", topic: "风", ageLabel: "教师", body: "风吹"})) form.set(key, value);
+    form.set("videoFile", new File(["video"], "poem.mp4", {type: "video/mp4"}));
+    const response = await POST(new Request("http://localhost/api/science-resources", {method: "POST", body: form}));
+    expect(response.status).toBe(dbError ? 503 : 201);
+    expect(put).toHaveBeenCalledTimes(2);
+    const urls = put.mock.calls.map(([key]) => `/api/media/${key}`);
+    expect(prisma.scienceLiteratureSubmission.create).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({
+      mediaUrls: expect.arrayContaining(urls), payload: expect.objectContaining({videoUrl: urls[0], coverUrl: urls[1]}),
+    })}));
+    expect(remove.mock.calls).toEqual(dbError ? put.mock.calls.map(([key]) => [key]) : []);
   });
   it("rejects oversized JSON before parsing and writing", async () => {
     const response = await POST(new Request("http://localhost/api/science-resources", {method: "POST", headers: {"content-type": "application/json", "content-length": "10000000"}, body: "{}"}));
