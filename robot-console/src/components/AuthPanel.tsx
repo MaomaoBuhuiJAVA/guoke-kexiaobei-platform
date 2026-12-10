@@ -9,6 +9,7 @@ import {
   LoaderCircle, LockKeyhole, LogOut, Phone, ShieldCheck, Sparkles, UserRound, GraduationCap, Heart,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
+import { withAuthRequestTimeout } from "@/lib/auth-request-timeout";
 import { BrandLogo } from "@/components/BrandLogo";
 import {SmsCodeField, type SmsCodeValue} from "./SmsCodeField";
 import type {SmsPurpose} from "@/lib/sms/config";
@@ -112,12 +113,15 @@ export function AuthPanel({ initialUser, initialMode = "login", returnTo, smsAva
 
     setBusy(true);
     try {
-      const response = await fetch(endpoint, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload), signal: AbortSignal.timeout(20000),
+      const { ok, data } = await withAuthRequestTimeout(async (signal) => {
+        const response = await fetch(endpoint, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload), signal,
+        });
+        const data = await response.json().catch(() => null) as { error?: string; user?: SessionUser; ok?: boolean; registered?: boolean; requiresLogin?: boolean } | null;
+        return { ok: response.ok, data };
       });
-      const data = await response.json().catch(() => null) as { error?: string; user?: SessionUser; ok?: boolean; registered?: boolean; requiresLogin?: boolean } | null;
-      if (!response.ok) {
+      if (!ok) {
         setFeedback({ kind: "error", text: data?.error || "暂时无法完成操作，请稍后再试。" });
         return;
       }
@@ -164,7 +168,7 @@ export function AuthPanel({ initialUser, initialMode = "login", returnTo, smsAva
     setBusy(true);
     setFeedback(null);
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST", signal: AbortSignal.timeout(20000) });
+      const response = await withAuthRequestTimeout((signal) => fetch("/api/auth/logout", { method: "POST", signal }));
       if (!response.ok) throw new Error("Logout failed");
       setUser(null);
       setMode("login");
