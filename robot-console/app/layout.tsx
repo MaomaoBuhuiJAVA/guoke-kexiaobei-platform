@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteFeedback } from "@/components/SiteFeedback";
 import { SiteErrorReporting } from "@/components/SiteErrorReporting";
+import { RegistrationBrowserNotice } from "@/components/RegistrationBrowserNotice";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default function RootLayout({
         <SiteFooter />
         <SiteFeedback />
         <SiteErrorReporting />
+        <RegistrationBrowserNotice />
       </body>
     </html>
   );

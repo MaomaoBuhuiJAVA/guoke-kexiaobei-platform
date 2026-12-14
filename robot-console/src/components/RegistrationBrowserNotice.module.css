@@ -1,0 +1,40 @@
+.dialog {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  bottom: auto;
+  left: 0;
+  transform: translateY(-50%);
+  z-index: 100;
+  box-sizing: border-box;
+  width: 380px;
+  max-width: calc(100% - 32px);
+  max-height: 85vh;
+  margin: auto;
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid #cddfd7;
+  border-radius: 16px;
+  background: #fffefa;
+  color: #173b42;
+  box-shadow: 0 10px 38px #21483b38;
+}
+
+.dialog:not([open]) { display: none; }
+.dialog[open] { display: block; }
+.dialog::backdrop { background: #15362f60; }
+
+.dialog h2 { margin: 0; font-size: 20px; font-weight: 700; }
+.dialog p { margin: 10px 0 16px; font-size: 15px; line-height: 1.6; }
+.dialog button {
+  display: block;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 8px 18px;
+  border-radius: 8px;
+  background: #176b5d;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dialog button:focus-visible { outline: 3px solid #bc771b; outline-offset: 2px; }
