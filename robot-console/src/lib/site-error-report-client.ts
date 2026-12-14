@@ -16,7 +16,7 @@ type Dependencies = {
   now:()=>number; online:()=>boolean; id:()=>string;
   send:(report:ErrorReport, signal:AbortSignal)=>Promise<Outcome>;
 };
-const serverSnapshot: Snapshot = {enabled:false,latest:null,delivery:"idle"};
+const serverSnapshot: Snapshot = {enabled:true,latest:null,delivery:"idle"};
 
 export function createErrorReporter({storage,now,online,id,send}: Dependencies) {
   const listeners = new Set<()=>void>();
@@ -25,9 +25,15 @@ export function createErrorReporter({storage,now,online,id,send}: Dependencies) 
   let queue: Pending[] = [];
   let flushing: Promise<void>|undefined;
   let lastRuntime: {key:string;time:number;traceId:string}|undefined;
-  let snapshot = {...serverSnapshot,enabled:readEnabled()};
-  function readEnabled() {try {return storage?.getItem(errorReportKeys.enabled) === "1";} catch {return false;}}
-  let persistedChoice = readEnabled();
+  function readEnabled() {
+    try {
+      return storage?.getItem(errorReportKeys.enabled) !== "0";
+    } catch {
+      return undefined;
+    }
+  }
+  let persistedChoice = readEnabled() ?? serverSnapshot.enabled;
+  let snapshot = {...serverSnapshot,enabled:persistedChoice};
   function update(next: Partial<Snapshot>) {snapshot={...snapshot,...next}; for (const listener of listeners) listener();}
   function currentQueue() {
     try {
@@ -66,7 +72,7 @@ export function createErrorReporter({storage,now,online,id,send}: Dependencies) 
   function syncPreference() {
     if (!storage) return;
     const enabled = readEnabled();
-    if (enabled !== persistedChoice) {
+    if (enabled !== undefined && enabled !== persistedChoice) {
       persistedChoice=enabled;
       applyPreference(enabled);
     }

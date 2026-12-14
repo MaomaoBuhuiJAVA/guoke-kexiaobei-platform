@@ -1,5 +1,5 @@
 import {expect,it,vi} from "vitest";
-import {createErrorReporter, errorReportKeys, runtimeIssue} from "./site-error-report-client";
+import {createErrorReporter, errorReportKeys, getServerErrorReportSnapshot, runtimeIssue} from "./site-error-report-client";
 
 function fixture() {
   const data = new Map<string,string>();
@@ -9,19 +9,47 @@ function fixture() {
   const dependencies = {storage,now:() => env.now,online:() => env.online,send,id:() => crypto.randomUUID()};
   return {data,env,send,reporter:createErrorReporter(dependencies),dependencies};
 }
-it("defaults to no network; manual report transmits only pre-viewed technical fields", async () => {
+it("defaults to automatic reporting with no saved choice and only sends technical fields", async () => {
   const {reporter,send,data} = fixture();
   reporter.note("auth","auth_open");
   reporter.note("auth","login_submit");
   reporter.note("auth","13912345678" as never);
   const id = reporter.capture({feature:"auth",stage:"request",issue:"network",password:"do not send"} as Parameters<typeof reporter.capture>[0]);
-  expect(reporter.getSnapshot()).toMatchObject({enabled:false,latest:{traceId:id, actions:["auth_open","login_submit"]}});
-  expect(send).not.toHaveBeenCalled();
-  expect(data.size).toBe(0);
-  await reporter.sendLatest(reporter.getSnapshot().latest!.id);
+  expect(getServerErrorReportSnapshot().enabled).toBe(true);
+  expect(reporter.getSnapshot()).toMatchObject({enabled:true,latest:{traceId:id, actions:["auth_open","login_submit"]}});
+  await reporter.flush();
+  expect(send).toHaveBeenCalledTimes(1);
   expect(send).toHaveBeenCalledWith(expect.objectContaining({traceId:id,feature:"auth"}),expect.any(AbortSignal));
   expect(JSON.stringify(send.mock.calls)).not.toContain("do not send");
   expect(reporter.getSnapshot().delivery).toBe("sent");
+  expect(data.size).toBe(0);
+});
+it("remembers an explicit opt-out across reloads and still supports manual sending", async () => {
+  const {reporter,send,data,dependencies} = fixture();
+  reporter.setEnabled(false);
+  expect(data.get(errorReportKeys.enabled)).toBe("0");
+  const reloaded = createErrorReporter(dependencies);
+  const id = reloaded.capture({feature:"auth",stage:"request",issue:"network"});
+  expect(reloaded.getSnapshot()).toMatchObject({enabled:false,latest:{traceId:id}});
+  await reloaded.flush();
+  expect(send).not.toHaveBeenCalled();
+  expect(data.has(errorReportKeys.queue)).toBe(false);
+  await reloaded.sendLatest(reloaded.getSnapshot().latest!.id);
+  expect(send).toHaveBeenCalledWith(expect.objectContaining({traceId:id,feature:"auth"}),expect.any(AbortSignal));
+  expect(reloaded.getSnapshot().delivery).toBe("sent");
+});
+it("uses an in-memory preference when local storage is unavailable", async () => {
+  const {send,dependencies} = fixture();
+  const unavailable = () => {throw new Error("Local storage unavailable");};
+  const reporter = createErrorReporter({...dependencies,storage:{getItem:unavailable,setItem:unavailable,removeItem:unavailable}});
+  expect(reporter.getSnapshot().enabled).toBe(true);
+  reporter.capture({feature:"auth",stage:"request",issue:"network"});
+  await reporter.flush();
+  expect(send).toHaveBeenCalledTimes(1);
+  reporter.setEnabled(false);
+  reporter.capture({feature:"auth",stage:"request",issue:"network"});
+  await reporter.flush();
+  expect(send).toHaveBeenCalledTimes(1);
 });
 it("recovers a persisted offline report with the same ID and does not mix features", async () => {
   const {reporter,send,data,dependencies,env} = fixture();

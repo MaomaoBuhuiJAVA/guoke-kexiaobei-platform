@@ -16,7 +16,7 @@ export function SiteErrorReportSettings() {
       <input type="checkbox" checked={enabled} aria-describedby={help} onChange={event=>browserErrorReporter().setEnabled(event.target.checked)} />
       自动发送故障报告
     </label>
-    <p id={help}>开启后，故障编号、错误类型和最近几步相关操作会自动送到园所意见箱。不会附带输入内容、聊天、照片或登录信息。可随时关闭。</p>
+    <p id={help}>自动发送默认开启。发生故障时，故障编号、错误类型和最近几步相关操作会送到园所意见箱。报告不包含输入内容、聊天、照片或登录信息。你可随时关闭，也可预览后手动发送。</p>
     {latest ? <section className={styles.diagnosticsPreview} aria-label="最近一次故障预览">
       <p><strong>{errorFeatures[latest.feature].label} · {errorIssues[latest.issue]}</strong><br />{errorStages[latest.stage]}{latest.status ? ` · HTTP ${latest.status}` : ""}</p>
       <p>最近操作：{latest.actions.map(action=>errorActions[action]).join(" → ") || "未记录"}</p>
