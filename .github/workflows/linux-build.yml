@@ -51,7 +51,11 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Build production bundle
-        run: npm run build
+        run: |
+          cp node_modules/jsqr/dist/jsQR.js public/garden-jsqr.js
+          cp node_modules/jszip/dist/jszip.min.js public/garden-jszip.js
+          cp node_modules/jsqr/LICENSE public/garden-jsqr-LICENSE.txt
+          npm run build
 
       - name: Assemble lightweight deployment package
         run: |
@@ -68,6 +72,7 @@ jobs:
           ../deploy-package/.next/standalone/media-tools/ffmpeg -version >/dev/null
           ../deploy-package/.next/standalone/media-tools/ffprobe -version >/dev/null
           python3 -m py_compile scripts/garden-actions.py
+          python3 scripts/test-garden-office.py
           cp scripts/garden-actions.py ../deploy-package/.next/standalone/
           cp scripts/science-media-errors.py ../deploy-package/
           cp package.json package-lock.json ../deploy-package/

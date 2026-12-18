@@ -5,15 +5,15 @@ import QRCode from "qrcode";
 
 export const gardenDir = "/var/lib/guoke/artifacts/garden";
 export const noCache = {"Cache-Control":"private, no-store"};
-export const config = async (): Promise<{revision:number; codes:string[]; removed:number[]}> =>
-  JSON.parse(await readFile(path.join(gardenDir, "config.json"), "utf8"));
+export const config = async (event="main"): Promise<{revision:number; codes:string[]; removed:number[]}> =>
+  JSON.parse(await readFile(path.join(gardenDir, /^[0-9a-f]{12}$/.test(event) ? "config-"+event+".json" : "config.json"), "utf8"));
 
-export function gardenQR(code:string) {
-  return QRCode.toString("https://guokeey.cn/garden" + (code ? "#" + code : ""), {type:"svg", margin:4});
+export function gardenQR(code:string,event="main") {
+  return QRCode.toString("https://guokeey.cn/garden" + (event==="main"?"":"?event="+event) + (code ? "#" + code : ""), {type:"svg", margin:4});
 }
 
 let active = 0;
-export async function performAction(payload:Record<string, unknown>, admin:boolean) {
+export async function performAction(payload:Record<string, unknown>, admin:boolean,actor="") {
   if (active >= 10) return {error:"当前访问人数较多，请稍后重试"};
   active++;
   try {
@@ -25,7 +25,7 @@ export async function performAction(payload:Record<string, unknown>, admin:boole
           try { resolve(JSON.parse(stdout)); } catch { reject(new Error("活动数据读取失败")); }
         });
       child.stdin?.on("error",reject);
-      child.stdin?.end(JSON.stringify({payload,admin}));
+      child.stdin?.end(JSON.stringify({payload,admin,actor}));
     });
   } finally { active--; }
 }

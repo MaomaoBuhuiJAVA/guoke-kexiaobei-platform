@@ -8,10 +8,12 @@ export async function GET(req:Request,{params}:{params:Promise<{asset:string[]}>
   const name=(await params).asset.join("/");
   if(/^qr\/(-1|\d+|end)$/.test(name)){
     if(!await requireAdmin())return new Response(null,{status:403,headers:noCache});
-    const {codes,removed}=await config();
+    const event=new URL(req.url).searchParams.get("event")||"main";
+    if(!/^(main|[0-9a-f]{12})$/.test(event))return new Response(null,{status:404});
+    const {codes,removed}=await config(event);
     const n=name==="qr/end"?codes.length-1:Number(name.slice(3));
     if(n>=codes.length||removed.includes(n))return new Response(null,{status:404});
-    return new Response(await gardenQR(n===-1?"":codes[n]),{headers:{...noCache,"Content-Type":"image/svg+xml"}});
+    return new Response(await gardenQR(n===-1?"":codes[n],event),{headers:{...noCache,"Content-Type":"image/svg+xml"}});
   }
   if(!/^(?:logo\.jpg|map\.png|sheep\.svg|art\/(?:shop\d{1,2}\.jpg|\d{1,2}\.svg)|\d{1,2}\.mp3|media\/[0-9a-f]{24}\.(?:jpg|mp3))$/.test(name))
     return new Response(null,{status:404});
