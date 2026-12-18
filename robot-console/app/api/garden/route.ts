@@ -1,8 +1,9 @@
+import { completeModel } from "@/lib/native-workflow/model";
 import { getSessionUser } from "@/lib/auth";
 import { config, gardenQR, noCache, performAction } from "@/lib/garden";
 
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:noCache});
-const supported=new Set(["overview","transfer","resume","again","office","apply","review","school","createEvent","status","info","version","join","state","scan","answer","vote","stats","stationInfo","stationSave","movePins","removeStation","restoreStation"]);
+const supported=new Set(["advice","overview","transfer","resume","again","office","apply","review","school","createEvent","status","info","version","join","state","scan","answer","vote","stats","stationInfo","stationSave","movePins","removeStation","restoreStation"]);
 const publicActions=new Set(["join","state","scan","answer","vote","transfer","resume","again"]);
 const limits=new Map<string,{end:number;count:number}>();
 
@@ -14,7 +15,7 @@ function limited(req:Request, action:string){
     if(limits.size>10000)limits.clear();
     item={end:now+60000,count:0};limits.set(key,item);
   }
-  return ++item.count > (action==="scan"?500:action==="join"?180:600);
+  return ++item.count > (action==="advice"?5:action==="scan"?500:action==="join"?180:600);
 }
 
 export async function POST(req:Request){
@@ -33,6 +34,18 @@ export async function POST(req:Request){
     const admin=user?.role==="ADMIN";
     if(!user&&!publicActions.has(payload.a)&&!["info","office"].includes(payload.a) && (typeof payload.key!=="string" || !payload.key))
       return reply({error:"请先登录教师看板"},403);
+    if(payload.a==="advice"){
+      if(!admin)return reply({error:"仅限园所负责人生成教研建议"},403);
+      const counts:unknown=payload.metrics;
+      if(!Array.isArray(counts)||counts.length<10||counts.length>1204||(counts.length-4)%6||
+        !counts.every(v=>Number.isSafeInteger(v)&&v>=0&&v<1000000))
+        return reply({error:"无效的汇总数据"},400);
+      const advice=await completeModel({messages:[
+        {role:"system",content:"你是幼儿园科学教研助手。根据游园汇总数字，给教师写一份300字以内的教研建议。引用站号，分清观察和推测，给出3条亲子互动、材料和现场组织方面的可执行建议。没有数据的地方不得虚构，不推断排队情况和儿童能力。"},
+        {role:"user",content:"前四项是出发家庭、完赛家庭、完成趟数、总票数。之后每六项是一站的站号、首站家庭、到站家庭、得章家庭、再玩得章家庭、最爱票数。数据如下。"+JSON.stringify(counts)}
+      ],maxTokens:900,thinking:false,signal:req.signal});
+      return reply({advice});
+    }
     const data=await performAction(payload,admin,user?.id);
     if(payload.a==="stationInfo"&&typeof data.code==="string")data.svg=await gardenQR(data.code,event);
     return reply(data,data.error?400:200);
