@@ -1,0 +1,396 @@
+<!doctype html><html lang=zh><meta charset=utf-8><base href="/api/garden/"><meta name=viewport content="width=device-width,initial-scale=1"><title>咩咩迎新年 · 科探游玩园</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf5e8;color:#193e45;font:16px/1.6 "Microsoft Yahei",sans-serif}main{max-width:760px;margin:auto;padding:16px 14px 70px}header,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{font-weight:bold;margin-bottom:14px}header img,.logo{width:46px;border-radius:50%}button,input,select{font:inherit;border:0;border-radius:14px;padding:11px 15px;max-width:100%;margin:4px 0}button{cursor:pointer;background:#12685d;color:white;font-weight:bold}button:hover{filter:brightness(.92)}input,select{border:1px solid #dfd9c9;background:white;min-width:0;color:inherit}article,.hero{border-radius:24px;background:white;padding:20px;margin:13px 0;box-shadow:0 5px 15px #37300a0a}.hero{background:#ac382b;color:#fff5c8;position:relative;overflow:hidden;padding:23px;background-image:radial-gradient(#ffda8529 1px,transparent 2px);background-size:17px 17px}.hero:after{content:'🐏';position:absolute;font-size:clamp(62px,18vw,110px);right:4%;bottom:12%;transform:rotate(8deg)}h1,h2,h3,p{margin:6px 0 12px}h1{line-height:1.2;font-size:clamp(31px,8vw,48px);letter-spacing:2px}small{color:#52716e}.hero small{color:#ffe8ba}.full{width:100%}.red{background:#ba4128}.light{background:#ebf4ee;color:#11665d}.map{position:relative}.map img{width:100%;display:block;border-radius:18px}.pin{position:absolute;transform:translate(-50%,-50%);border-radius:100%;padding:0;margin:0;border:2px solid white;width:clamp(23px,6vw,35px);aspect-ratio:1;font-size:13px;line-height:1;background:#ad3322;box-shadow:0 2px 5px #0005}.done{background:#107465}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:12px 0}.grid button{text-align:left;margin:0;padding:13px}.grid b{display:block;font-size:13px;opacity:.85}.grid span{font-size:25px;float:right}dialog{border:none;border-radius:25px;color:inherit;width:min(92%,440px);padding:24px}dialog::backdrop{background:#14313199}#msg{position:fixed;bottom:6%;left:50%;transform:translateX(-50%);background:#183c40;color:white;border-radius:18px;padding:13px;z-index:5;width:max-content;max-width:90%}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}.scroll{overflow:auto}canvas{width:100%;height:auto}.sheet{background:#fff9e9;width:210mm;height:296mm;text-align:center;padding:10mm;break-after:page;position:relative;overflow:hidden}.frame{border:2px solid #d99f54;border-radius:10mm;height:100%;padding:9mm}.sheet h1{font-size:34pt;color:#a23524;margin:6mm 0}.sheet h2{font-size:22pt}.badge{background:#a63525;color:white;display:inline-block;padding:2mm 10mm;letter-spacing:3px;border-radius:10mm;font-size:18pt}.sheet p{font-size:16pt}.sheet .logo{width:19mm;vertical-align:middle;margin-right:4mm}.qr{width:72mm;display:block;margin:3mm auto}.sheet .map{margin:4mm auto}.sheet .pin{width:9mm}.slip{height:123mm;border:1px dashed #ba9060;border-radius:6mm;padding:6mm;margin-bottom:5mm}.slip p{font-size:14pt}.stamp{display:inline-block;border-radius:50%;border:1px dashed #ad3322;margin:3mm;width:25mm;line-height:25mm}.sheet:last-child{break-after:auto}@page{size:A4;margin:0}@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{padding:0;max-width:none}.hide{display:none!important}}
+body{background:#f6f3ff;color:#302251;letter-spacing:.2px;background-image:radial-gradient(#e8e1fc 1px,transparent 1px);background-size:18px 18px}main{max-width:780px;padding:14px 16px 45px}header{font-size:15px;margin:0 0 14px;letter-spacing:.5px}header img{width:38px}header em{margin-left:auto;font-style:normal;font-size:13px;color:#665797}button{background:#643ce0;transition:transform .15s;box-shadow:0 3px #4528ac}button:active{transform:translateY(2px)}button.light{background:#eee8ff;color:#5836bd;box-shadow:none}.hero{isolation:isolate;border-radius:28px;background:radial-gradient(circle at 82% 90%,#b495ff,transparent 49%),linear-gradient(130deg,#4626a5,#7952ee 60%,#a17afd);padding:clamp(17px,5.5vw,42px);margin:0 0 17px;box-shadow:inset 0 2px 1px #ffffff38;min-height:201px;color:white;display:flex;align-items:start;flex-direction:column;justify-content:center}.hero:after{content:"";inset:auto -12% -44% 30%;height:63%;border-radius:100%;background:#d4c6ff;box-shadow:0 -11px 0 #c6acff;transform:rotate(-11deg);z-index:-1}.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff9 1.1px,transparent 2px) 0 0/59px 51px;z-index:-2;opacity:.55}.hero h1{font-size:clamp(23px,7.6vw,52px);letter-spacing:1px;line-height:1.28;color:#fff;margin:0 0 8px;font-weight:1000;-webkit-text-stroke:.75px;text-shadow:0 3px #432297;transform:rotate(-3deg)}.hero strong{color:#ffe66f}.hero .ram{position:absolute;right:-1%;width:49%;bottom:2%;max-height:98%;object-fit:contain}.hero small{font-size:clamp(12px,3vw,16px);color:#fff;font-weight:bold}.listen{border-radius:30px;background:#ffdf60;color:#442278;box-shadow:0 3px #ed9f32;display:inline-flex;align-items:center;gap:7px;padding:8px 14px;font-size:14px;margin-top:14px}.listen i{font-style:normal;font-size:12px}.orbit{position:absolute;top:-6%;right:30%;width:16%;height:28%;transform:rotate(-25deg);background:linear-gradient(#ffdf6a,#ff8559);border-radius:50%;z-index:-1}.orbit:before{content:"";position:absolute;left:-25%;top:33%;width:138%;height:24%;border:4px solid #fff4ab;border-top-color:transparent;border-radius:100%}
+article,dialog{border:1px solid #ebe5fa;box-shadow:0 6px 0 #e8e1fa;color:#302251}article{margin-bottom:21px}h2{font-size:21px;letter-spacing:.3px}article>h2:first-child:before{content:'✦';margin-right:7px;color:#8254ef}article p,small{color:#72678c}article p{font-size:15px}input,select{background:#faf9ff;border:1px solid #e3dcf2;padding:13px}article button.full{margin:12px 0 10px;padding:14px}.row button{flex:1}button.red{background:#fb604a;box-shadow:0 3px #c43929}.map{margin:10px 0 18px}.map img{box-shadow:0 0 0 4px white,0 4px 9px #24155c23}.pin{background:#6037d5;box-shadow:0 2px 3px #34206366}.done{background:#108061}.grid button{padding:15px 12px;box-shadow:0 3px 0 #ded6f1;border-radius:19px}.grid .light{background:white;color:#342055}.grid b{margin-bottom:6px;color:#7342d3}.grid .done b{color:white}.grid span{display:grid;place-items:center;background:#fff1c2;width:42px;aspect-ratio:1;border-radius:15px;margin:3px 0 0}.grid button:nth-child(3n) span{background:#dbf7ee}.grid button:nth-child(3n + 2) span{background:#fce1ed}dialog{padding:20px;box-shadow:0 16px 100px #25105250}dialog::backdrop{background:#2015409e;backdrop-filter:blur(4px)}dialog h2{font-size:25px;margin:12px 0 4px}dialog p{line-height:1.85}dialog .listen{margin:4px 10px 10px 0;padding:12px 17px;font-size:16px}dialog h3{margin-top:18px}dialog .full{background:#f3eeff;color:#502797;box-shadow:0 2px #e7dcff}dialog .full:hover{background:#e5dbff}#msg{background:#382469}tr:first-child{font-weight:bold;background:#ede7ff;color:#5432ae}td{padding:12px 9px;border-bottom:1px solid #eeebfa}#stats article:first-of-type tr:nth-child(2){font-size:19px;font-weight:bold}.progress{display:flex;gap:10px;margin-bottom:10px}.progress i{border:2px dashed #ddd2fa;background:#f8f5ff;color:#cbbaf7;font-size:25px;text-align:center;line-height:45px;flex:1;border-radius:14px;font-style:normal}.progress .on{color:#ffbc24;background:#fff5ce;border:2px solid #ffc740}.market{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:15px}.market article{margin:0}.market h2{color:#5630bb}.sheet{color:#302251;background:radial-gradient(#d8c9ff 1.5px,transparent 2px) 0 0/24px 24px,#eae3ff}.frame{border:2px solid #bda5fa;background:#fffdf5;position:relative}.frame:before,.frame:after{content:"✦";color:#ffc334;position:absolute;font-size:32pt;top:8mm;left:10mm}.frame:after{left:auto;right:10mm;color:#9b73fa}.sheet h1{color:#47249f;font-weight:1000}.sheet .badge,.slip .badge{background:#643ce0;color:white;letter-spacing:1px;font-weight:700}.sheet .qr{border:2px solid #e2d8ff;border-radius:6mm}.sheet hr{border-color:#dacafa!important}.slip{border:2px dashed #bda7ee;height:121mm;padding:11mm 5mm 4mm;background:#f7f3ff}.slip h2{font-size:26pt;color:#47249f}.slip p{font-size:15pt}.slip:nth-child(2){background:#fff5d8}.stamp{border-color:#7b5bb3}.sheet .pin{box-shadow:0 1px 3px #301b654d}.art{display:flex;align-items:center;justify-content:center;gap:5mm;background:linear-gradient(120deg,#5633bd,#966bfa);border-radius:8mm;color:white;height:72mm;margin:5mm auto;text-align:left;padding:4mm}.art img{width:43%;max-height:100%}.art h1{color:#ffe677;font-size:27pt;line-height:1.25;margin:0 0 3mm}.art b{font-size:15pt}.rule{height:35mm;display:grid;place-items:center}.sheet .tiny{width:27mm;display:block;margin:auto}.sheet .frame>h2{margin:4mm auto}
+@media(min-width:600px){.hero{min-height:302px}.hero .ram{right:2%}.grid{grid-template-columns:repeat(3,1fr)}.hero .listen{font-size:17px}article{padding:26px}.hero h1{font-size:46px}}
+@media(max-width:380px){header{font-size:13px}header em{font-size:11px}main{padding:12px}.grid{grid-template-columns:1fr 1fr}.grid button{font-size:14px;padding:12px 8px}.grid span{width:34px;font-size:21px}.pin{width:20px;font-size:11px}.hero .ram{bottom:9%}}
+@media print{main{max-width:none;padding:0}body{background:white}}
+#guide{margin-bottom:14px}.mapheading,.cats,.zooms{display:flex;align-items:center;gap:6px}.mapheading{justify-content:space-between}.mapheading h2{margin:0}.mapheading button{padding:7px 14px;background:white}.cats button{flex:1;padding:10px 0;font-size:clamp(12px,3.5vw,16px);box-shadow:none;color:#554c78;background:#e8e2f9;border-radius:12px;margin:6px 0 10px}.cats .chosen{background:#5a37ca;color:white}.zooms{margin-top:9px}.zooms button{padding:6px 9px;font-size:13px;background:white;color:#4d318a;box-shadow:0 2px #d0c5f2;border-radius:10px}.zooms small{margin-right:auto;font-size:12px}.site{aspect-ratio:851/795}.map.active{margin:0}.map.active img{box-shadow:none;border-radius:0;pointer-events:none}#pan{border-radius:18px;overflow:auto;scrollbar-width:thin;box-shadow:0 0 0 3px white;background:#daebca;overscroll-behavior:contain}#pan .pin{width:40px;height:40px;border-radius:100%;display:grid;place-items:center;padding:0;background:#fffcf3;border:2px solid white;box-shadow:0 0 0 2px #5439aa,0 4px 8px #37265177;overflow:visible;color:#281c41}#pan .pin img{border-radius:100%;object-fit:cover;object-position:20% 50%;height:100%;width:100%;min-width:0;min-height:0}#pan .pin i{font-style:normal;position:absolute;top:-6px;left:-8px;color:white;font-size:11px;border:1px solid white;background:#5731bc;padding:4px 3px;border-radius:30px}#pan .pin span{position:absolute;top:94%;font-size:11px;line-height:1.15;white-space:nowrap;border-radius:9px;background:#fffdf4;padding:3px 5px;box-shadow:0 1px 3px #20173470;border:1px solid #b4a4dc}#pan .pin.won{box-shadow:0 0 0 3px #04734f}#pan .won i,#pan .won span{background:#057653;color:white}#pan .mini .pin{width:27px;height:27px}#pan .mini i{font-size:11px;top:2px;left:1px;right:1px}#pan .mini span{display:none}#pan .mini .pin img{opacity:.4}.map.edit .pin,.sheet .map .pin{display:grid;place-items:center;color:white;font-size:14px;pointer-events:none}.map.edit .pin{font-size:12px}.map.bare{max-width:410px;margin:auto}.sheet .map.bare{width:90mm}.sheet .map.print{width:120mm}.sheet .art img.station{width:55%;height:auto;border-radius:6mm}.sheet .art .station+div h1{font-size:22pt}.catalogue .light{padding:0 0 13px;overflow:hidden;text-align:center}.catalogue img{display:block;width:100%;margin-bottom:10px}.pic,.photos button{display:block;padding:0;overflow:hidden;box-shadow:none}.pic{position:relative;width:100%;border-radius:16px;margin:0 0 12px}.pic img{display:block;width:100%;max-height:32vh;object-fit:contain;background:#f3f1fc}.pic em{position:absolute;bottom:8px;right:8px;font:12px sans-serif;color:white;background:#221748b0;padding:6px 10px;border-radius:24px}.seq{background:#eee7ff;color:#5a2cbf;float:right;font-size:16px;padding:3px 13px;border-radius:18px}.actions button{margin:9px 0 2px;justify-content:center;font-size:14px;padding:12px 3px}.photos{display:flex;gap:6px;overflow:auto;margin:6px 0 14px}.photos button{flex:0 0 94px}.photos img{width:100%;height:100px;object-fit:cover;display:block}.big{display:block;width:100%;max-height:69vh;object-fit:contain;border-radius:14px;margin:8px 0}.expanded{width:min(96vw,900px)}dialog{width:min(94vw,580px);max-height:93dvh;position:fixed;padding:16px}dialog .primary{background:#673edb;color:white}dialog .primary:hover{background:#5d39c0}dialog .close{position:absolute;z-index:2;top:14px;right:14px;background:white;color:#422b74;border-radius:100%;padding:0;width:36px;height:36px;font-size:23px;box-shadow:0 2px 6px #33226930}dialog h2{margin:2px 0}dialog p{margin:8px 0;font-size:15px;line-height:1.65}dialog h3{margin:10px 0;font-size:17px}dialog button.full{padding:9px}.compact article:first-of-type{margin:8px 0 18px;padding:13px 16px}.compact .progress{display:none}.compact header{margin-bottom:6px}.compact article h2{margin:0;font-size:19px}.compact article>button.full{margin:5px 0 8px;padding:10px}.compact #clock{float:right}.compact article>small{font-size:12px}.compact article>small:first-child{font-size:14px}@media(max-width:360px){.zooms button{padding:6px}.zooms small{font-size:10px}}@media(min-width:650px){#pan .pin{width:52px;height:52px}#pan .pin span{font-size:14px}#pan .pin i{font-size:14px}#pan{max-height:66vh}.compact article:first-of-type{padding:12px 25px}.compact article>button.full{max-width:370px;display:block}.map.bare{max-width:100%}}
+.gate{position:absolute;transform:translate(-50%,-50%);font-size:12px;line-height:1;background:#067350;color:white;border:2px solid white;border-radius:18px;padding:6px 10px;box-shadow:0 2px 4px #27203a66;margin:0}.gate1{background:#cd4521}.mini .gate{font-size:10px;padding:4px 6px}.map.edit .gate,.sheet .gate{pointer-events:none}.sheet .gate{font-size:11px;padding:4px 8px}#pan{max-height:none;scrollbar-width:none;overscroll-behavior:auto}#pan::-webkit-scrollbar{display:none}
+@media(max-width:360px){#pan .pin span{font-size:10px;padding:2px}#pan .pin{width:33px;height:33px}#pan .pin i{font-size:10px;padding:3px}}@media(min-width:650px){.map.bare{max-width:410px}}
+.topbar h2{margin:0 auto 0 6px}.tools{display:flex;gap:10px;margin:12px 0}.tools select{flex:1}.workbench{margin-bottom:40px}.layout4{display:grid;gap:18px;align-items:start}.left4,#entry4{background:white;border-radius:22px;padding:19px;box-shadow:0 4px #e8e1f9}.layout4 h3{margin:0 0 10px}.layout4 label{display:block;font-size:14px;font-weight:600;margin-bottom:9px}.layout4 select,.layout4 textarea,.layout4 input:not([type=radio],[type=checkbox]){display:block;width:100%;background:#faf9ff;border:1px solid #ded7f9;border-radius:11px;font:normal 15px/1.55 "Microsoft Yahei",sans-serif;padding:9px;margin:4px 0;resize:vertical}.layout4 input:focus,.layout4 select:focus,.layout4 textarea:focus{outline:2px solid #a78cf9}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}#pick{position:relative;cursor:crosshair;margin:13px 0}#pick img{width:100%;display:block;border-radius:15px;pointer-events:none}#pick b{position:absolute;transform:translate(-50%,-50%);width:clamp(21px,5.4vw,31px);aspect-ratio:1;display:grid;place-items:center;color:white;background:#622dcc;border:2px solid white;border-radius:50%;font-size:12px;pointer-events:none;box-shadow:0 1px 5px #34163888}#pick .focus4{background:#ed591c;box-shadow:0 0 0 6px #ff972f66,0 1px 10px #69313788;scale:1;z-index:1}#pointTip{font-size:14px;font-weight:bold;color:#6039ca;margin:11px 0}.answerline{display:flex;gap:8px;align-items:center}.answerline input[type=radio]{accent-color:#643ce0;width:20px;height:20px}#quiz4{padding:12px;background:#f5f1ff;border-radius:14px}#media4{padding:14px 0;border:solid #eee9fc;border-width:1px 0;margin-top:15px}#media4 summary{color:#5b38b7;cursor:pointer;font-weight:bold;font-size:15px}#media4 .row{margin:10px 0}#coverView{width:98px;height:66px;object-fit:contain}#cover4{flex:1}audio{max-width:100%}.save4{margin:14px 0 0}.save4 button{margin:9px 0 0}button:disabled{opacity:.65}.plate4{text-align:center;overflow-wrap:anywhere}.plate4>svg{display:block;width:175px;margin:auto}.plate4 img{width:100%;height:137px;object-fit:contain;border-radius:14px}.plate4 h2{padding:0 29px}.plate4 p{margin:6px 0}.plate4 h3{letter-spacing:1px}.sheet .art img.station{max-height:63mm;object-fit:contain}.sheet .rule{font-size:13pt;overflow-wrap:anywhere;line-height:1.4}.sheet .art h1,.sheet .art b,.pic+h2,.pin span{overflow-wrap:anywhere}.sheet .art .long4 h1{font-size:18pt}.sheet .art .long4 b{font-size:12pt}.pin span{max-width:92px;overflow:hidden;text-overflow:ellipsis}#pop p{overflow-wrap:anywhere}@media(min-width:940px){main:has(.workbench){max-width:1140px}.layout4{grid-template-columns:1.22fr 1fr}.left4{position:sticky;top:12px}}@media print{body:has(.plate4) main,dialog .close{display:none!important}dialog:has(.plate4){position:static;width:auto;height:auto;max-width:none;max-height:none;overflow:visible;box-shadow:none;border:0;padding:7mm;margin:0}dialog::backdrop{background:white;backdrop-filter:none}.plate4{padding:12mm 10mm;border:2px solid #8867e6;border-radius:9mm;min-height:267mm}.plate4 h2{font-size:28pt}.plate4 p,.plate4 h3,.plate4 small{font-size:15pt}.plate4 img{height:56mm}.plate4>svg{width:78mm}}
+.topbar button{flex:0 0 auto}.published4{text-align:center;background:#dbf5ec;color:#10624e;margin:0 35px 12px 0;font-weight:700;padding:8px;border-radius:11px}#entry4,#entry4 *{min-width:0}.left4{min-width:0}.layout4 select[disabled]{opacity:1;color:#56437f}#media4 input{max-width:100%}#media4 summary{padding:5px}#media4 audio{width:100%}.tools select{min-width:0}.tools button{flex-shrink:0}
+@media print{#msg{display:none!important}.plate4 p{font-size:13pt;line-height:1.45}.plate4 h2{font-size:23pt}.plate4 img{height:48mm}.plate4>svg{width:70mm}}
+.nav5,.line5,.summary5,.foot5{display:flex;align-items:center;justify-content:space-between;gap:9px}.nav5{margin:10px 0 17px}.nav5 h2{margin:0}.nav5 button,.line5 button{font-size:15px;padding:10px 14px}.stage5,.box5{background:white;border:1px solid #e6def9;box-shadow:0 4px #eae4fa;border-radius:22px;padding:17px}.columns5,.side5{display:grid;gap:14px;align-items:start}.hint5{color:#56457a;font-size:15px;margin-bottom:13px}.foot5{margin-top:12px}.foot5 small:first-child{color:#dc551f}.foot5 span{color:#117c6d}#board5{position:relative;user-select:none;-webkit-user-select:none}#board5 img{width:100%;border-radius:15px;display:block;pointer-events:none}.mark5,#pick b[data-pin]{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;min-width:0;width:clamp(27px,6.6vw,42px);aspect-ratio:1;padding:0;margin:0;background:#643ce0;border:2px solid white;border-radius:50%;color:white;font-size:clamp(12px,3vw,16px);font-weight:700;box-shadow:0 2px 7px #1f184488;touch-action:none;cursor:grab;pointer-events:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.mark5.ends{width:auto;aspect-ratio:auto;line-height:1;padding:8px 10px;border-radius:20px;font-size:13px;background:#4b3777}.mark5.moved{background:#0a806a}.mark5.locked{background:#636679;cursor:pointer}.mark5.selected,#pick .focus4[data-pin]{background:#e85620;box-shadow:0 0 0 5px #ffbd68b0,0 2px 10px #4d250c99;z-index:3}.mark5.locked.selected{background:#636679}.mark5.drag5,#pick .drag5[data-pin]{cursor:grabbing;z-index:6;background:#ec5113;box-shadow:0 0 0 6px #ffd99599,0 7px 12px #42292088}#pick b[data-pin]{width:clamp(23px,5.6vw,34px);font-size:13px}.summary5{justify-content:flex-start;background:#faf8ff;border-radius:14px;padding:10px;margin:9px 0;overflow-wrap:anywhere}.summary5 img{width:34%;border-radius:10px;max-height:76px;object-fit:contain}.danger5{background:#fff0f0;color:#b32c32;box-shadow:none}.line5{margin:8px 0}.line5 button{flex:1}#bin5 button{flex:none}.box5 summary{font-weight:bold;cursor:pointer;color:#5230aa}.box5 label{font-weight:bold}.box5 select{font-size:15px}.line5 button:disabled{opacity:.5}.line5 button#accept5.danger5{background:#bf343d;color:white}.box5 .full{font-size:15px}.box5,.stage5,.side5{min-width:0}
+@media(min-width:900px){main:has(.columns5){max-width:1110px}.columns5{grid-template-columns:1.73fr 1fr}.side5{position:sticky;top:16px}.stage5,.box5{padding:19px}}
+@media(max-width:520px){.nav5 h2{font-size:18px}.nav5 button,.line5 button{padding:9px 10px;font-size:14px}.stage5,.box5{padding:11px;border-radius:17px}.hint5,.foot5 small{font-size:12px}.foot5{margin-top:7px}.columns5{gap:10px}.summary5 img{width:70px}.summary5{margin:6px 0;padding:6px}.mark5.ends{padding:5px;font-size:11px}.line5{margin:3px 0}}
+</style>
+<main id="app"></main><dialog id="pop"></dialog><div id="msg" hidden></div>
+<script>
+const $=id=>document.getElementById(id),app=$('app'),pop=$('pop'),school='国科温州第二幼儿园',title='咩咩迎新年 · 科探游玩园',ico=[...'🫧🫧🏓🎯🎈🎵💧🥤🌈🎏🔦🚗⚪🌀🏸'],esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),num=n=>String(n).padStart(2,'0')
+let g,b,xy,confirmed,base,local,p,u=localStorage.guokeGardenFamily||'',key='',codes,rows,keys,timer,toast,scope='',pending='',draft
+const head='<header><img src="logo.jpg">'+school+'<a href="/lab" style="margin-left:auto;color:#5836bd;font-size:14px">返回资源库</a></header>',hero='<div class=hero><div class=orbit></div><img class=ram src="sheep.svg"><h1>咩咩迎新年<br><strong>科探游玩园</strong></h1><small><span id=count>15</span> 站任选 4 站 · 集章领奖</small>'+listen(0)+'</div>'
+const sound=new Audio()
+function listen(n){if(n>15&&!audioFor(n))return '';return '<button class=listen data-n="'+n+'" onclick="speak('+n+')"><i>▶</i>'+(n?'听咩咩讲玩法':'听咩咩介绍')+'</button>'}
+function resetVoice(){sound.pause();sound.currentTime=0;document.querySelectorAll('.listen').forEach(b=>b.outerHTML=listen(+b.dataset.n))}
+pop.addEventListener('close',resetVoice);sound.onended=resetVoice
+function speak(n){let btn=document.querySelector('[data-n="'+n+'"]')
+if(sound.dataset.n==n&&!sound.paused){sound.pause();btn.innerHTML='▶ 继续听';return}
+if(sound.dataset.n!=n||sound.ended||sound.getAttribute('src')!==audioFor(n)){resetVoice();btn=document.querySelector('[data-n="'+n+'"]');sound.src=audioFor(n);sound.dataset.n=n}
+sound.play().then(()=>btn.innerHTML='Ⅱ 暂停').catch(e=>{if(e.name!='AbortError')say('音频加载失败，请检查网络')})}
+const sheep=new Image();sheep.src='sheep.svg'
+function say(s){let m=$('msg');(pop.open?pop:document.body).append(m);m.hidden=false;m.textContent=s;clearTimeout(toast);toast=setTimeout(()=>m.hidden=true,3300)}
+async function api(a,args={}){let x;try{x=await(await fetch('/api/garden',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,u,key,...args})})).json()}catch{say('连接中断，请检查网络并刷新');throw Error()}if(x.error){say(x.error);return null}if(x.p){p=x.p;localStorage.guokeGardenFamily=u=x.u}return x}
+function modal(html){resetVoice();document.body.append($('msg'));pop.classList.remove('expanded');pop.innerHTML='<button class=close aria-label="关闭" onclick="pop.close()">×</button>'+html;pop.showModal();pop.scrollTop=0}
+const photos=[[0, 1, 2, 3, 4], [5, 6, 7], [8, 9, 10, 11, 12], [13, 14, 15, 16, 17, 18, 19], [20, 21], [22, 23], [24, 25, 26, 27], [28, 29, 30, 31, 32], [33, 34, 35, 36, 37], [], [38, 39, 40, 41, 42], [43], [44, 45, 46], [47, 48], [49, 50, 51], [52, 53, 54, 55], [56, 57, 58], [59, 60, 61], [], [62, 63, 64, 65], [66], [67, 68, 69, 70]];
+let zoom=1.52,category=0,layout=0
+const kinds=[0,1,1,1,1,1,2,2,1,1,1,2,1,1,1,1]
+let revision=-1,teacher='',target=0,point=null,oldAnswer=1,baseRev,writing=false,watching=false
+const imgFor=n=>g[n-1].pic||('art/'+n+'.svg')
+const audioFor=n=>n>15?g[n-1].voice:n+'.mp3'
+function adopt(x){
+ if(!x?.g||x.revision<revision)return
+ ;({g,xy,confirmed,revision,removed}=x)
+ kinds.splice(16,kinds.length,...g.slice(15).map(a=>a.kind))
+}
+async function sync(){
+ let x=await api('info');if(!x)throw Error('暂时无法加载活动')
+ ;({b,base,local}=x);adopt(x)
+}
+setInterval(async()=>{
+ if(watching||!$('guide')||pop.open||document.hidden)return
+ watching=true
+ try{
+  let x=await api('version')
+  if(x&&x.revision!=revision&&$('guide')&&!pop.open){
+   await sync()
+   if($('guide')&&!pop.open){if(p?.end)home();else paint();if($('count'))$('count').textContent=live5().length;say('游园地图已更新')}
+  }
+ }catch{}finally{watching=false}
+},15000)
+function classListHTML(){return [...new Set(g.map(o=>o.k))].map(k=>'<option>'+k+'</option>').join('')}
+function allowed(o){return visible5(o.n)&&+o.n>15&&(local||o.k==teacher)}
+async function manage(n=0){
+ clearInterval(timer)
+ app.innerHTML=head+'<article role=status>正在读取地图和活动…</article>'
+ try{await sync()}catch{app.innerHTML=head+'<button onclick="admin()">重新连接看板</button>';return}
+ target=n;baseRev=revision;point=n?[...xy[n-1]]:null
+ let item=g[n-1],rights=g.filter(allowed)
+ let info=n?await api('stationInfo',{n}):null
+ if(n&&!info)return
+ let obj=item||{k:teacher||Object.keys(keys)[0],kind:1,q:[],t:'',loc:'',m:'',r:''}
+ oldAnswer=info?.correct||1
+ let show=(v,t)=>'<option value="'+v+'">'+t+'</option>'
+ app.innerHTML=head+`<div class="row topbar"><button class="light" onclick="admin()">‹ 返回看板</button><h2>地图与活动</h2></div>
+ <div class="workbench">
+ <div class="tools"><select id="choose" aria-label="选择活动" onchange="changeActivity(+this.value)">${show(0,'＋ 新增打卡点')+rights.map(o=>show(o.n,num(o.n)+' · '+o.t+'（'+o.k+'）')).join('')}</select>
+ ${n?'<button onclick="single('+n+')">查看码牌</button>':''}</div>
+ <div class=layout4>
+ <section class=left4><h3>1　${n?'调整':'选择'}打卡位置</h3><small>点空白处放置新标记。点击旧编号管理活动，拖动可移动。</small>
+ <div id=pick onclick="choosePosition(event)"></div><div id=pointTip></div>
+ <small>紫色圆点为现有站点，橙色标记为当前选点。</small>
+ </section>
+ <form id=entry4 onsubmit="publish(event)">
+ <h3>2　设置活动</h3>
+ <label>活动名称<input id=title4 maxlength=12 required placeholder="例：彩虹风车"></label>
+ <div class=two><label>负责班级<select id=owner4 ${(n||!local)?'disabled':''}>${classListHTML()}</select></label>
+ <label>分类<select id=kind4><option value=1>动手挑战</option><option value=2>观察探索</option></select></label></div>
+ <div class=two><label>地点<input id=location4 required maxlength=24 placeholder="例：一楼东侧长廊"></label>
+ <label>每轮容量<input id=capacity4 required maxlength=16 placeholder="例：4 组家庭"></label></div>
+ <label>活动玩法<textarea rows=3 id=rules4 required maxlength=100 placeholder="用简短的句子描述玩法和安全提醒"></textarea></label>
+ <label>集章方式<select id=mode4 onchange="showQuiz()"><option value=0>扫码即得章</option><option value=1>答对题目得章</option></select></label>
+ <div id=quiz4><label>问题<input id=q0 maxlength=46 placeholder="例：什么能让风车转起来"></label>
+ ${[1,2,3].map(i=>'<div class=answerline><input type=radio name=ans value="'+i+'" aria-label="选项'+i+'正确"><input id=q'+i+' maxlength=22 placeholder="选项 '+i+'"></div>').join('')}
+ <small>勾选正确答案，三个选项不能相同。</small></div>
+ <details id=media4><summary>活动图片和讲解录音</summary>
+ <div class=row><img id=coverView alt="活动封面"><select aria-label="选择封面" id=cover4 onchange="coverPreview()">${n?show('keep','沿用当前图片'):''}${show('0','小羊向导')+g.slice(0,15).map(o=>show(o.n,o.t)).join('')}</select></div>
+ <label>或上传图片<input type=file id=photo4 accept="image/jpeg,image/png,image/webp" onchange="previewPhoto()"></label>
+ <label>上传讲解 MP3（选填，最大 3 MB）<input type=file id=sound4 accept="audio/mpeg,.mp3"></label>
+ ${obj.voice?'<audio controls src="'+obj.voice+'"></audio><label><input type=checkbox id=removeVoice> 移除原录音</label>':''}
+ <small>无录音时展示文字玩法。请勿上传含儿童个人信息的素材。</small></details>
+ <div class="save4"><small>${n?'更新后原码、集章和票数保留。':'发布后家长可见，系统会生成独立码牌。'}</small>
+ <button type=submit id=publish4 class=full>${n?'保存修改':'发布打卡点'}</button></div></form></div></div>`
+ $('choose').value=n;$('owner4').value=obj.k;$('kind4').value=obj.kind
+ $('title4').value=obj.t;$('location4').value=obj.loc;$('capacity4').value=obj.m;$('rules4').value=obj.r
+ $('mode4').value=obj.q.length?1:0
+ obj.q.forEach((v,i)=>$('q'+i).value=v)
+ document.querySelectorAll('[name=ans]')[oldAnswer-1].checked=true
+ showQuiz();coverPreview();drawPosition();scrollTo(0,0)
+ $('entry4').oninput=()=>{$('entry4').dataset.dirty=1}
+}
+function changeActivity(n){
+ if(n===target)return
+ if($('entry4').dataset.dirty&&!confirm('未发布的修改将丢失，继续切换吗？')){$('choose').value=target;return}
+ manage(n)
+}
+function showQuiz(){
+ let active=$('mode4').value=='1'
+ $('quiz4').hidden=!active
+ for(let i=0;i<4;i++)$('q'+i).required=active
+}
+function drawPosition(){
+ $('pick').innerHTML='<img src="map.png" alt="点选活动位置">'+xy.map(([x,y],i)=>i+1==target||!visible5(i+1)?'':'<b data-pin="'+(i+1)+'" style="left:'+x+'%;top:'+y+'%">'+(i<g.length?num(i+1):i==g.length?'起':'终')+'</b>').join('')+(point?'<b class=focus4 data-pin="'+target+'" style="left:'+point[0]+'%;top:'+point[1]+'%">'+(target?num(target):'＋')+'</b>':'')
+ bindDrag5($('pick'),true)
+ $('pointTip').textContent=point?'已选位置　横向 '+point[0]+'%　纵向 '+point[1]+'%':'请先在地图上点选位置'
+}
+function choosePosition(e){
+ if(e.target.closest('[data-pin]'))return
+ $('entry4').dataset.dirty=1
+ let r=e.currentTarget.getBoundingClientRect()
+ point=[[e.clientX-r.x,r.width],[e.clientY-r.y,r.height]].map(([a,b])=>Math.max(6,Math.min(94,Math.round(1000*a/b)/10)))
+ drawPosition()
+}
+function coverPreview(){
+ $('photo4').value=''
+ let c=$('cover4').value
+ $('coverView').src=c=='keep'?imgFor(target):+c?'art/'+c+'.svg':'sheep.svg'
+}
+function previewPhoto(){let f=$('photo4').files[0];if(f)$('coverView').src=URL.createObjectURL(f);else coverPreview()}
+async function imageData(){
+ if(!$('photo4').files.length)return ''
+ let im=$('coverView');await im.decode()
+ let c=document.createElement('canvas'),s=Math.min(1,1200/Math.max(im.naturalWidth,im.naturalHeight))
+ c.width=Math.max(1,Math.round(s*im.naturalWidth));c.height=Math.max(1,Math.round(s*im.naturalHeight))
+ let ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height)
+ return c.toDataURL('image/jpeg',.84).split(',')[1]
+}
+async function publish(e){
+ e.preventDefault()
+ if(writing)return
+ if(!point){$('pick').scrollIntoView({block:'center'});return say('请点选地图上的打卡位置')}
+ if(xy.some(([x,y],i)=>i+1!=target&&visible5(i+1)&&Math.hypot(point[0]-x,point[1]-y)<3)){$('pick').scrollIntoView({block:'center'});return say('与现有标记太近，请换个位置')}
+ let audio=$('sound4').files[0];if(audio?.size>3000000)return say('请上传 3 MB 以内的 MP3')
+ let item={k:$('owner4').value,kind:+$('kind4').value,t:$('title4').value.trim(),m:$('capacity4').value.trim(),loc:$('location4').value.trim(),r:$('rules4').value.replace(/[\r\n]+/g,' '),q:$('mode4').value=='1'?[0,1,2,3].map(i=>$('q'+i).value.trim()):[],correct:+document.querySelector('[name=ans]:checked').value,cover:$('cover4').value}
+ writing=true;$('publish4').disabled=true;$('choose').disabled=true
+ try{
+  let image=await imageData()
+  let data=audio?await new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(audio)}):''
+  let x=await api('stationSave',{revision:baseRev,n:target,point,item,image,audio:data,removeVoice:!!$('removeVoice')?.checked})
+  if(!x)return
+  adopt(x);await manage(x.n);await single(x.n,true)
+ }catch(e){say('请检查图片、录音格式或网络连接')}finally{writing=false;if($('publish4'))$('publish4').disabled=false;if($('choose'))$('choose').disabled=false}
+}
+async function single(n,saved=false){
+ let d=await api('stationInfo',{n});if(!d)return
+ let o=g[n-1]
+ modal('<div class="plate4"><small>'+school+' · '+num(n)+' 号站</small><h2>'+o.t+'</h2><img src="'+imgFor(n)+'"><p>'+o.k+'　·　'+o.loc+'　·　'+o.m+'</p><p>'+o.r+'</p>'+d.svg+'<h3>现场码　'+d.code+'</h3><p>'+(o.q.length?'体验后扫码答题集章':'体验后扫码集章')+'</p></div><div class="row hide"><button class=light onclick="pop.close()">继续编辑</button><button onclick="print()">打印码牌</button></div>')
+ if(saved)pop.querySelector('.plate4').insertAdjacentHTML('beforebegin','<div class="published4 hide">✓ 已保存，打卡点已发布到地图</div>')
+}
+
+
+function map(mode=''){
+ let pts=mode=='edit'?draft:xy
+ return '<div class="map '+(mode||'active')+'" '+(mode=='edit'?'onclick="place(event)"':'')+'><img class=site src="map.png" alt="园区俯视图">'+(mode=='bare'?'':g.map(({n,t,k},i)=>{
+ if(!visible5(n))return ''
+ let [x,y]=pts[i],ok=!mode&&p?.stamps.includes(i+1)
+ if(!mode&&category&&category!=kinds[n])return ''
+ if(mode)return '<b class=pin style="left:'+x+'%;top:'+y+'%">'+num(n)+'</b>'
+ return '<button aria-label="'+num(n)+t+'" class="pin '+(ok?'won':'')+'" style="left:'+x+'%;top:'+y+'%" onclick="game('+n+')"><img src="'+imgFor(n)+'"  alt=""><i>'+(ok?'✓':num(n))+'</i><span>'+t+'</span></button>'
+ }).join('')+['起点','终点'].map((t,i)=>{
+ let [x,y]=pts[g.length+i]
+ return '<button class="gate gate'+i+'" style="left:'+x+'%;top:'+y+'%" '+(mode?'':'onclick="gate('+i+')"')+'>'+t+'</button>'
+ }).join(''))+'</div>'} 
+function gate(i){
+ let ready=p&&(i?p.stamps.length>=4:!p.start)
+ modal('<h2>'+['起点 · 大门','终点 · 领奖处'][i]+'</h2><p>'+(!p?'请在首页先领取探索护照。':p.end?'已完赛，可在护照上保存证书。':i?(ready?'集齐四枚章啦！扫码领取证书。':'还差 '+(4-p.stamps.length)+' 枚章，加油！'):p.start?'你已经出发啦！选择感兴趣的游戏吧。':'请扫大门起点码，或输入码牌上的六位码。')+'</p>'+(ready&&!p.end?'<button onclick="scanBox()">输入现场码</button> ':'')+'<button class=light onclick="pop.close()">返回地图</button>')
+}
+function guide(){
+ return '<div class=mapheading><h2>游园地图</h2><button class=light onclick="switchView()">'+(layout?'返回地图':'站点清单')+'</button></div><div class=cats>'+['全部','动手挑战','观察探索'].map((t,i)=>'<button class="'+(category==i?'chosen':'')+'" onclick="category='+i+';paint()">'+t+' '+(i?live5().filter(o=>kinds[o.n]==i).length:live5().length)+'</button>').join('')+'</div>'+(layout?'<div class="grid catalogue">'+live5().map(({n,t,k},i)=>(category&&category!=kinds[n])?'':'<button class="light" onclick="game('+n+')"><img alt="" src="'+imgFor(n)+'" ><b>'+num(n)+'　'+k+(p?.stamps.includes(+n)?'　✓':'')+'</b>'+t+'</button>').join('')+'</div>':'<div id=pan>'+map()+'</div><div class=zooms><small>'+(confirmed?'点击站点查看玩法':'建议点位 · 以现场为准')+'</small><button aria-label="放大" onclick="adjust(.32)">＋</button><button aria-label="缩小" onclick="adjust(-.32)">−</button><button onclick="adjust(0)">全图</button><button onclick="adjust(9)">园区</button></div>')+'<small>点站点看大图、听讲解。绿色 ✓ 表示已集章。</small>'
+}
+function paint(){let el=$('guide');if(!el)return;el.innerHTML=guide();adjust(9)}
+function switchView(){layout=1-layout;paint()}
+function adjust(delta){
+ let el=$('pan');if(!el)return
+ let m=el.firstElementChild,rx=(el.scrollLeft+el.clientWidth/2)/m.offsetWidth,ry=(el.scrollTop+el.clientHeight/2)/m.offsetHeight
+ if(delta==9){zoom=el.clientWidth>540?1.15:1.52;rx=.466;ry=.549
+ if(xy.some(([x,y],i)=>visible5(i+1)&&(x<19||x>74||y<25||y>83))){zoom=1;rx=ry=.5}
+}else zoom=delta?Math.max(1,Math.min(3,zoom+delta)):1
+ m.style.width=zoom*100+'%';m.classList.toggle('mini',m.clientWidth<440);el.style.height=Math.min(el.clientWidth*1.04,m.clientHeight)+'px'
+ el.scrollLeft=rx*m.offsetWidth-el.clientWidth/2;el.scrollTop=ry*m.offsetHeight-el.clientHeight/2
+}
+window.addEventListener('resize',()=>adjust(9))
+function viewArt(n){modal('<img class=big alt="游戏玩法示意图" src="'+imgFor(n)+'" ><h2>'+num(n)+'　'+g[n-1].t+'</h2><button onclick="game('+n+')">返回玩法</button>');pop.classList.add('expanded')}
+function game(n){
+ if(!visible5(n))return say("活动已下架")
+ let {t,k,m,r,q}=g[n-1],ok=p?.stamps.includes(n)
+ modal('<button class=pic onclick="viewArt('+n+')" aria-label="放大示意图"><img alt="'+t+'玩法示意图" src="'+imgFor(n)+'" ><em>查看大图</em></button><h2><b class=seq>'+num(n)+'</b>'+t+'</h2><small>'+k+'　·　'+m+(g[n-1].loc?'　·　'+g[n-1].loc:'')+'</small><p>'+r+'</p>'+(ok?'<h3>✓ 已集章</h3>':p?.end?'':p?.seen.includes(n)&&q.length?'<h3>'+q[0]+'？</h3>'+q.slice(1).map((v,i)=>'<button class=full onclick="answer('+n+','+(i+1)+')">'+v+'</button>').join(''):p?'<button class="full primary" onclick="scanBox()">'+(p.start?'现场打卡':'起点扫码开始')+'</button>':'<small>领取护照后即可出发</small>')+'<div class="row actions">'+listen(n)+'<button class=light onclick="pop.close()">返回'+(layout?'清单':'地图')+'</button></div>')
+}
+function picture(i,j){
+ let set=photos[i],n=set.length
+ modal('<h2>'+b[i][2]+'</h2><img class=big src="art/shop'+set[j]+'.jpg" alt="摊位素材"><div class=row>'+(n>1?'<button onclick="picture('+i+','+(j+n-1)%n+')">上一张</button>'+(j+1)+' / '+n+'<button onclick="picture('+i+','+(j+1)%n+')">下一张</button>':'')+'</div>')
+ pop.classList.add('expanded')
+}
+function market(){app.classList.remove("compact");resetVoice();clearInterval(timer);app.innerHTML=head+'<button onclick="home();scrollTo(0,0)">返回护照</button><h1>新年小集市</h1><div class=market>'+b.map(([z,k,t,r,m],i)=>'<article><small>'+z+' / '+k+'</small><h2>'+t+'</h2><div class=photos>'+photos[i].map((a,j)=>'<button onclick="picture('+i+','+j+')"><img loading=lazy src="art/shop'+a+'.jpg" alt="'+t+' '+(j+1)+'"></button>').join('')+'</div>'+r+'<p>'+m+'</p></article>').join('')+'</div>';scrollTo(0,0)}
+
+function options(){return classListHTML()}
+function home(){resetVoice();clearInterval(timer);app.classList.toggle('compact',!!p);app.innerHTML=head+(p?'':hero)+(!p?'<article><h2>领取探索护照</h2><p>选好班级，给你们的小队起个名字吧。</p><select id=cl class=full><option value="">请选择班级</option>'+options()+'</select><input class=full id=nick maxlength=12 placeholder="家庭昵称（请勿填真名）"><button class=full onclick="join()">领取护照</button></article><div id=guide></div>':passport())+'<p class=row><button class=light onclick="market()">逛逛集市 · 22 摊</button> <button class=light onclick="admin()">老师入口</button></p><small>请全程使用同一手机和浏览器。由家长陪同，按现场老师指引参与。</small>';if($('count'))$('count').textContent=live5().length;paint();if(p?.end)cert();if(p?.start&&!p.end){tick();timer=setInterval(tick,1000)}}
+async function join(){if(await api('join',{cl:$('cl').value,name:$('nick').value}))route()}
+function duration(s){return Math.floor(s/60)+' 分 '+s%60+' 秒'}
+function tick(){if($('clock'))$('clock').textContent=duration(Math.max(0,Math.floor(Date.now()/1000)-p.start))}
+function passport(){let n=p.stamps.length;return '<article><small>'+p.cl+' · '+esc(p.name)+'　#'+p.id+'</small><h2>'+ (p.end?'探索完成！':n+' / 4 枚章')+'　<small id=clock></small></h2>'+(p.end?'':'<div class=progress>'+[1,2,3,4].map(j=>'<i class="'+(n>=j?'on':'')+'">★</i>').join('')+'</div>')+(p.end?'<canvas id=card width=1200 height=900></canvas><button onclick="download()">保存证书</button><h3>'+(p.vote?'已投给 '+g[p.vote-1].t:p.stamps.some(visible5)?'选一站投出最喜欢的一票':'暂无可投票的活动')+'</h3>'+(p.vote?'':p.stamps.filter(visible5).map(i=>'<button class=light onclick="vote('+i+')">'+g[i-1].t+'</button> ').join('')):'<button class="full '+(n>=4?'red':'')+'" onclick="scanBox()">'+(!p.start?'起点扫码开始':n>=4?'终点扫码完成':'扫一扫打卡')+'</button><small>微信扫一扫现场码牌，或点上方按钮输入六位码。</small>')+'</article><div id=guide></div>'}
+function scanBox(){modal('<h2>现场打卡</h2><p>用微信扫一扫打开码牌，或在这里输入码牌下的六位码。</p><input id=code maxlength=6 placeholder="六位码"><button onclick="scan($(\'code\').value)">确认</button>')}
+async function scan(code){let target=await api('scan',{code});if(!target)return;if(target.revision!=revision)await sync();pop.close();home();if(target?.n>0&&target.n<=g.length&&visible5(target.n)&&!p.end)game(target.n);else say(p.end?'已完赛，证书已生成':'出发成功，任选一站吧')}
+async function answer(n,v){if(await api('answer',{n,v})){pop.close();home();say('观察得真仔细！已获得第 '+p.stamps.length+' 枚章')}}
+async function vote(n){if(confirm('确定投给'+g[n-1].t+'？投票后不能更改。')&&await api('vote',{n}))home()}
+function cert(){if(!sheep.complete){sheep.onload=cert;return}if(!$('card'))return;let c=$('card').getContext('2d');c.fillStyle='#fffaf0';c.fillRect(0,0,1200,900);c.strokeStyle='#7646dc';c.lineWidth=6;c.strokeRect(24,24,1152,852);c.drawImage(sheep,40,30,218,218);c.fillStyle='#ffd451';c.font='100px serif';c.fillText('✦',985,172);c.fillStyle='#9c78ff';c.fillText('✦',87,795);c.textAlign='center';[school,title,'科学小探险家',p.cl+' · '+p.name,'完成 '+p.stamps.length+' 站探索　用时 '+duration(p.end-p.start),'善于观察，勇于尝试，好奇心伴你成长！',new Date(p.end*1000).toLocaleDateString()+'　NO. '+p.id].forEach((s,i)=>{c.fillStyle=i==2?'#6636cf':'#382261';c.font='bold '+[40,46,102,56,42,39,30][i]+'px Microsoft Yahei';c.fillText(s,600,[132,216,390,510,616,720,803][i],1080)})}
+function download(){let a=document.createElement('a');a.download='探索证书.png';a.href=$('card').toDataURL();a.click()}
+async function admin(){app.classList.remove('compact');resetVoice();if(!local&&!key){modal('<h2>带班登录</h2><p>带班老师请向负责人领取口令。负责人请先登录网站管理员账号，再刷新本页。</p><input id=pw type=password placeholder="请输入班级口令"><button onclick="key=$(\'pw\').value;admin()">进入</button>');return}
+let x=await api('stats');if(!x){key='';return}pop.close();clearInterval(timer);adopt(x);({rows,keys,codes,teacher}=x)
+app.innerHTML=head+'<button class=light onclick="key=scope=\'\';home()">退出看板</button><h2>'+(local?'全园负责人':'班级')+' · 实时看板</h2><div class="line5"><button id=map5 onclick="edit()">地图管理 · 移动 / 删除</button><button id=manage4 class=light onclick="manage()">＋ 新增打卡点</button></div>'+(local?'<article>家庭网址　'+base+'<p><button onclick="papers()">打印全部物料</button></p><details><summary>带班口令 · 仅单独发给带班老师</summary>'+Object.entries(keys).map(([c,k])=>c+'　'+k).join('<br>')+'</details></article><select id=filter onchange="scope=this.value;stats()"><option value="">全园</option>'+options()+'</select>':'')+' <button onclick="csv()">导出统计 CSV</button><div id=stats></div>'
+if(local)$('filter').value=scope;stats();timer=setInterval(async()=>{let x=await api('stats');if(x&&$('stats')){adopt(x);codes=x.codes;rows=x.rows;stats()}},10000)}
+let report
+function stats(){let a=rows.filter(r=>r.start&&(!scope||r.cl==scope)),f=a.filter(r=>r.end).length,v=a.filter(r=>r.vote).length
+report=[['班级','出发户','完赛户','完赛率','票数'],[scope|| (local?'全园':a[0]?.cl||'本班'),a.length,f,a.length?Math.round(f/a.length*100)+'%':'—',v],[],['站名','首站','到站','得章','票数'],...g.map(({n,t})=>[visible5(n)?t:t+'（已删除）',...[r=>r.seen[0]==n,r=>r.seen.includes(+n),r=>r.stamps.includes(+n),r=>r.vote==n].map(fn=>a.filter(fn).length)])]
+let table=l=>'<article class=scroll><table>'+l.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table></article>'
+$('stats').innerHTML='<small>最近更新 '+new Date().toLocaleTimeString()+' · 每 10 秒刷新</small>'+table(report.slice(0,2))+table(report.slice(3))+(!local||scope?table([['家庭','昵称','章数','用时'],...a.map(r=>[r.id,r.name,r.stamps.length,r.end?duration(r.end-r.start):'进行中'])]):'')}
+function csv(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+report.map(r=>r.map(a=>JSON.stringify(String(a))).join(',')).join('\r\n')],{type:'text/csv'}));a.download='游园统计.csv';a.click()}
+let removed=[],chosen5=0,busy5=false,drag5=null
+const visible5=n=>!removed.includes(+n)
+const live5=()=>g.filter(o=>visible5(o.n))
+const writable5=n=>local||g[n-1]?.k===teacher
+const name5=n=>n>g.length?(n==g.length+1?'起点':'终点'):num(n)+'　'+g[n-1].t
+const changed5=()=>draft.map((pt,i)=>({n:i+1,pt})).filter(({n,pt})=>pt.some((v,j)=>v!==xy[n-1][j]))
+function leave5(fn){
+ if(busy5)return
+ if(!changed5().length||confirm('尚未保存移动的位置。放弃移动并离开？'))fn()
+}
+async function edit(n=0){
+ clearInterval(timer);resetVoice()
+ let x=await api('stats');if(!x)return
+ adopt(x);teacher=x.teacher;rows=x.rows
+ draft=xy.map(v=>[...v]);drag5=null;baseRev=revision
+ chosen5=n&&visible5(n)&&n<=xy.length?n:+(live5().find(o=>writable5(+o.n))?.n||0)
+ app.innerHTML=head+`<div class="nav5"><button class=light onclick="leave5(admin)">‹ 看板</button><h2>地图管理</h2><button onclick="leave5(()=>manage())">＋ 新增活动</button></div>
+ <div class=columns5>
+ <section class=stage5>
+ <div class=hint5>${local?'拖动编号调整位置，也可选中后点击地图移动。':'可拖动本班编号，灰色为其他班或公共点位。'}</div>
+ <div id=board5><img src="map.png" draggable=false alt="园区活动地图"></div>
+ <div class=foot5><small>● 选中　<span>● 已移动</span></small><small id=status5></small></div>
+ </section>
+ <section class=side5>
+ <div class=box5><label for=sel5>选中活动</label>
+ <select class=full id=sel5 onchange="select5(+this.value)"></select>
+ <div id=detail5></div>
+ <div class=line5><button class=light id=undo5 onclick="reset5()">撤销移动</button><button id=save5 onclick="save5()">保存位置</button></div>
+ ${local?'<button class="light full" onclick="save5(true)">核对并确认全园点位</button>':''}
+ </div>
+ <details class=box5 id=trash5><summary id=trashTitle5></summary><div id=bin5></div></details>
+ </section></div>`
+ renderPins5()
+ bindDrag5($('board5'))
+ scrollTo(0,0)
+}
+function renderPins5(){
+ let opts='<option value=0 disabled>请选择活动</option>',pins=''
+ xy.forEach((p,i)=>{
+  let n=i+1;if(!visible5(n))return
+  opts+='<option value="'+n+'">'+name5(n)+(g[i]?' · '+g[i].k:'')+'</option>'
+  pins+='<button type=button data-pin="'+n+'" aria-label="'+name5(n)+'" class="mark5 '+(writable5(n)?'':'locked')+(n>g.length?' ends':'')+'" style="left:'+draft[i][0]+'%;top:'+draft[i][1]+'%">'+(g[i]?num(n):name5(n))+'</button>'
+ })
+ $('sel5').innerHTML=opts
+ $('board5').querySelectorAll('.mark5').forEach(o=>o.remove())
+ $('board5').insertAdjacentHTML('beforeend',pins)
+ let bin=removed.filter(writable5)
+ $('trashTitle5').textContent='回收站（'+bin.length+'）'
+ $('bin5').innerHTML=bin.map(n=>'<div class=line5><span>'+name5(n)+'</span><button class=light onclick="archive5('+n+',true)">恢复</button></div>').join('')||'<small>暂无已删除的活动</small>'
+ select5(chosen5)
+}
+function select5(n){
+ chosen5=n;$('sel5').value=n
+ let o=g[n-1],can=writable5(n)
+ $('detail5').innerHTML=n?'<div class=summary5>'+(o?'<img src="'+imgFor(n)+'" alt=""><div><b>'+o.t+'</b><br><small>'+o.k+' · '+o.m+'</small></div>':'<b>'+name5(n)+' · 公共点位</b>')+'</div>'+(can?(o?'<div class=line5>'+(n>15?'<button class=light onclick="leave5(()=>manage('+n+'))">编辑活动</button>':'')+'<button class=danger5 id=delete5 onclick="archive5('+n+',false)">删除活动</button></div>':'<small>起终点可以移动，不能删除。</small>'):'<small>仅可查看，无法操作此点位。</small>'):'<p>请选择地图上的活动，或从回收站恢复。</p>'
+ update5()
+}
+function update5(){
+ let changes=changed5()
+ $('board5').querySelectorAll('.mark5').forEach(el=>{
+  let n=+el.dataset.pin
+  el.classList.toggle('selected',n==chosen5);el.classList.toggle('moved',changes.some(a=>a.n==n))
+  el.style.left=draft[n-1][0]+'%';el.style.top=draft[n-1][1]+'%'
+ })
+ $('status5').textContent=changes.length?changes.length+' 处待保存':'已同步 · '+live5().length+' 站'
+ $('save5').disabled=$('undo5').disabled=!changes.length||busy5
+}
+function reset5(){draft=xy.map(v=>[...v]);update5()}
+function xy5(board,x,y){
+ let r=board.getBoundingClientRect()
+ return [[x-r.left,r.width],[y-r.top,r.height]].map(([v,d])=>Math.min(94,Math.max(6,Math.round(v/d*1000)/10)))
+}
+function bindDrag5(el,mini=false){
+ const sel=n=>{if(!mini)select5(n)}
+ el.onpointerdown=e=>{
+  let pin=e.target.closest('[data-pin]')
+  if(!pin||busy5||drag5||e.button!==0||!e.isPrimary)return
+  let n=+pin.dataset.pin
+  if(mini&&$('entry4')?.dataset.dirty&&n!==target){say('请先保存活动，或返回地图管理');return}
+  sel(n)
+  if(n&&!writable5(n)){if(mini)say('仅可移动本班点位');return}
+  e.preventDefault()
+  let r=pin.getBoundingClientRect()
+  drag5={n,pin,id:e.pointerId,dx:r.left+r.width/2-e.clientX,dy:r.top+r.height/2-e.clientY,x:e.clientX,y:e.clientY}
+  pin.setPointerCapture(e.pointerId)
+  pin.classList.add('drag5')
+ }
+ el.onpointermove=e=>{
+  let d=drag5;if(!d||e.pointerId!=d.id)return
+  if(!d.pt&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<4)return
+  d.pt=xy5(el,e.clientX+d.dx,e.clientY+d.dy)
+  d.pin.style.left=d.pt[0]+'%';d.pin.style.top=d.pt[1]+'%'
+ }
+ el.onpointercancel=el.onlostpointercapture=e=>{
+  if(!drag5||e.pointerId!=drag5.id)return
+  drag5.pin.classList.remove('drag5');drag5=null
+  if(mini)drawPosition();else update5()
+ }
+ el.onpointerup=async e=>{
+  let d=drag5;if(!d||e.pointerId!=d.id)return
+  drag5=null;d.pin.classList.remove('drag5')
+  if(mini){
+   if(d.n===target){if(d.pt){point=d.pt;$('entry4').dataset.dirty=1;drawPosition()}return}
+   await edit(d.n)
+   if(!$('board5'))return
+  }
+  if(d.pt&&visible5(d.n)&&writable5(d.n))move5(d.n,d.pt)
+ }
+ if(!mini)el.onclick=e=>{
+  if(busy5)return
+  let pin=e.target.closest('[data-pin]')
+  if(pin){if(e.detail===0)select5(+pin.dataset.pin);return}
+  if(chosen5&&writable5(chosen5)&&!drag5)move5(chosen5,xy5(el,e.clientX,e.clientY))
+ }
+}
+function move5(n,pt){
+ if(draft.some((p,i)=>i+1!=n&&visible5(i+1)&&Math.hypot(p[0]-pt[0],p[1]-pt[1])<3))say('与其他点位太近，已退回原位')
+ else draft[n-1]=pt
+ update5()
+}
+async function commit5(a,data,msg){
+ if(busy5)return
+ busy5=true;$('board5').closest('.columns5').inert=true
+ try{
+  let x=await api(a,{...data,revision:baseRev})
+  if(!x)return
+  adopt(x);baseRev=revision;draft=xy.map(v=>[...v])
+  if(!visible5(chosen5))chosen5=0
+  if(a=='restoreStation')chosen5=data.n
+  renderPins5();say(msg)
+ }finally{busy5=false;if($('board5')){$('board5').closest('.columns5').inert=false;update5()}}
+}
+function save5(confirmMap=false){
+ if(confirmMap&&!confirm('确认已核对全部活动与起终点的位置？'))return
+ return commit5('movePins',{moves:changed5(),confirmMap},'位置已保存，家长地图将自动更新')
+}
+function archive5(n,restore){
+ if(changed5().length)return say('请先保存位置或撤销移动')
+ if(!restore&&live5().length<=4)return say('至少保留 4 站，家庭才能完赛')
+ let title=(restore?'恢复':'删除')+'「'+name5(n)+'」？'
+ let body=restore?'活动会重新出现在家长地图上，原二维码恢复使用。':'该活动会从地图、清单和打印物料中移除，原码停用。已有印章和票数保留，可从回收站恢复。'
+ modal('<h2>'+title+'</h2><p>'+body+'</p><div class=line5><button class=light onclick="pop.close()">取消</button><button id=accept5 class="'+(restore?'':'danger5')+'">'+(restore?'确认恢复':'确认删除')+'</button></div>')
+ $('accept5').onclick=()=>{pop.close();commit5(restore?'restoreStation':'removeStation',{n},restore?'活动已恢复':'活动已移至回收站')}
+}
+
+
+async function papers(){clearInterval(timer)
+let latest=await api('stats');if(!latest)return;adopt(latest);codes=latest.codes
+
+let logo='<img class=logo src="logo.jpg"><b style="font-size:16pt">'+school+'</b>',page=s=>'<div class=sheet><div class=frame>'+logo+'<hr style="border:1px solid #e7c992;margin:5mm auto">'+s+'</div></div>',qr=i=>'<img class=qr src="/api/garden/qr/'+(i==g.length+1?"end":i)+'"><b style="font-size:18pt">'+(i<0?base:'现场码　'+codes[i])+'</b>',badge=t=>'<div class=badge>'+t+'</div>'
+app.innerHTML='<div class=hide><button onclick="admin()">返回</button> <button onclick="print()">打印 / 保存 PDF</button> A4 纵向，开启背景，关闭页眉页脚</div>'+page(badge('家庭入口')+'<div class=art><div><h1>咩咩迎新年<br>科探游玩园</h1><b>'+live5().length+' 站任选 4 站</b></div><img src="sheep.svg"></div>'+qr(-1)+'<p>微信扫码，选班级、填昵称<br>起点扫码 → 游戏集章 → 终点领证书</p>')+page(badge('大门 · 起点')+'<h1>小探险家，出发！</h1>'+map('bare')+qr(0)+'<p>扫码开始计时，任选 4 个不同游戏集章</p>')+
+live5().map(({n,t,k,r,m})=>page(badge('科学探索　/　'+num(n))+'<div class=art><img class=station src="'+imgFor(n)+'" ><div class="'+(+n>15?'long4':'')+'"><h1>'+t+'</h1><b>'+k+'<br>'+m+'</b></div></div><p class=rule>'+(g[n-1].loc?g[n-1].loc+' · ':'')+r+'</p>'+
+qr(+n)+'<p>完成体验后扫码'+(g[n-1].q.length?'答题':'')+'，领取本站印章<br>请家长陪同，听从老师指引</p>')).join('')+page(badge('终点 · 领奖处')+'<h1>为你的好奇心喝彩！</h1>'+map('bare')+qr(g.length+1)+'<p>集齐 4 枚章后扫码停表，保存证书并投票</p>')+Array.from({length:Math.ceil(live5().length/16)},(_,j)=>page(badge('园区导览')+'<h2>'+title+'</h2>'+map('print')+'<p>'+(confirmed?'游戏点位':'建议点位，须现场核对')+'</p><div style="display:grid;grid-template-columns:1fr 1fr;text-align:left;line-height:1.68;font-size:12pt">'+live5().slice(j*16,j*16+16).map(o=>'<div style="white-space:nowrap;font-size:'+(o.t.length>9?'10':'12')+'pt">'+num(o.n)+'　'+o.k+'　'+o.t+'</div>').join('')+'</div>')).join('')+page([1,2].map(i=>'<div class=slip><h2>纸质探索护照　/　任选 4 站</h2><p>班级 __________　家庭编号 __________</p>'+[1,2,3,4].map(n=>'<span class=stamp>'+n+'</span>').join('')+'<p>请老师在圈内写站号并签章，同站只记一次<br>我最喜欢的游戏 _______　终点确认 _______</p></div>').join(''))+b.map(([z,k,t,r,m],i)=>(i%2?'':'<div class=sheet><div class=frame>')+'<div class=slip>'+'<img class=tiny src="sheep.svg">'+badge(z+'　/　'+k)+'<h2>'+t+'</h2><p>'+r+'</p><p>'+m+'</p></div>'+(i%2?'</div></div>':'')).join('')
+scrollTo(0,0)}
+async function route(){let h=location.hash.slice(1);if(h=='admin'){history.replaceState(null,'','/garden');home();return admin()}home();if(h&&p){history.replaceState(null,'','/garden');await scan(h)}}
+async function init(){await sync();await api('state');route();window.onhashchange=route}
+init().catch(()=>{app.innerHTML=head+'<article>活动暂时无法加载，请稍后刷新。</article>'})
+</script></html>
+

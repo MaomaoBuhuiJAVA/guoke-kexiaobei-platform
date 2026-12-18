@@ -25,6 +25,7 @@ import {
   FileText,
   FlaskConical,
   Gamepad2,
+  MapPin,
   House,
   Inbox,
   Image as ImageIcon,
@@ -77,6 +78,7 @@ const labNavItems: GooeyNavItem[] = [
   { key: "overview", label: "科小贝首页", href: "/" },
   { key: "lab", label: "科小贝资源库", href: "/lab" },
   { key: "games", label: "科学乐园", href: "/games" },
+  { key: "garden", label: "游园活动", href: "/garden" },
 ];
 
 const labMobileNavItems: MobileAppNavItem[] = [
@@ -1183,9 +1185,11 @@ function ScienceLabContent({
   initialCategory?: string;
   initialUser?: SessionUser | null;
 }) {
-  const mobileNavItems: MobileAppNavItem[] = initialUser
-    ? [...labMobileNavItems, { key: "games", label: "科学乐园", href: "/games", icon: Gamepad2 }]
-    : labMobileNavItems;
+  const mobileNavItems: MobileAppNavItem[] = [
+    ...labMobileNavItems,
+    ...(initialUser ? [{ key: "games", label: "科学乐园", href: "/games", icon: Gamepad2 }] : []),
+    { key: "garden", label: "游园活动", href: "/garden", icon: MapPin },
+  ];
   const [items, setItems] = useState<ScienceKnowledgeSummary[]>(initialItems);
   const [selection, setSelection] = useState<ScienceSelection>(() =>
     normalizeScienceSelection(initialItems, {
@@ -1490,7 +1494,7 @@ function ScienceLabContent({
         items={mobileNavItems}
         activeKey={selection.category}
         onSelect={(item) => {
-          if (item.key !== "games") changeCategory(item.key);
+          if (item.href.startsWith("#")) changeCategory(item.key);
         }}
       />
 

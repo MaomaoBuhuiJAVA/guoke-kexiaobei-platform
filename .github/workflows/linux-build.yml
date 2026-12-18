@@ -67,6 +67,8 @@ jobs:
           cp -a media-tools ../deploy-package/.next/standalone/
           ../deploy-package/.next/standalone/media-tools/ffmpeg -version >/dev/null
           ../deploy-package/.next/standalone/media-tools/ffprobe -version >/dev/null
+          python3 -m py_compile scripts/garden-actions.py
+          cp scripts/garden-actions.py ../deploy-package/.next/standalone/
           cp scripts/science-media-errors.py ../deploy-package/
           cp package.json package-lock.json ../deploy-package/
           printf '%s\n' '${{ github.sha }}' > ../deploy-package/BUILD_COMMIT

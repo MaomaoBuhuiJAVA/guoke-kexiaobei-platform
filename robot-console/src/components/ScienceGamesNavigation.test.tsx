@@ -35,20 +35,28 @@ describe("science park navigation", () => {
     }
   });
 
+  it("places the garden after the park on the library header and mobile bar", () => {
+    const $ = load(renderToStaticMarkup(<ScienceLab initialItems={[]} initialUser={user} />));
+    for (const label of ["主导航", "移动端主导航"]) {
+      const links = $(`nav[aria-label='${label}'] a`).map((_, a) => $(a).attr("href")).get();
+      expect(links.slice(-2)).toEqual(["/games", "/garden"]);
+    }
+  });
+
   for (const [name, render] of renderers) {
-    it(`${name}: visitors keep three module actions without a park shortcut`, () => {
+    it(`${name}: visitors keep the module actions without a park shortcut`, () => {
       const $ = load(renderToStaticMarkup(render(null)));
       const nav = $("nav[aria-label='移动端主导航']");
-      expect(nav.find("button, a").length).toBe(3);
+      expect(nav.find("button, a").length).toBe(name === "lab" ? 4 : 3);
       expect(nav.find("a[href='/games']").length).toBe(0);
     });
 
     it(`${name}: signed-in users get the park as a fourth bottom navigation link`, () => {
       const $ = load(renderToStaticMarkup(render(user)));
       const nav = $("nav[aria-label='移动端主导航']");
-      expect(nav.find("button, a").length).toBe(4);
+      expect(nav.find("button, a").length).toBe(name === "lab" ? 5 : 4);
       expect(nav.find("a[href='/games']").text()).toContain("科学乐园");
-      expect(nav.attr("style")).toContain("repeat(4,");
+      expect(nav.attr("style")).toContain(name === "lab" ? "repeat(5," : "repeat(4,");
     });
   }
 });

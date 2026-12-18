@@ -228,14 +228,16 @@ export function GooeyNav({
         <ul ref={navRef}>
           {items.map((item) => (
             <li key={item.key} className={item.key === activeKey ? "active" : ""}>
-              <Link
+              {item.href === "/garden" ? (
+                <a href={item.href} onClick={(event) => handleClick(event, item)}>{item.label}</a>
+              ) : <Link
                 href={item.href}
                 onClick={(event) => handleClick(event, item)}
                 onKeyDown={handleKeyDown}
                 aria-current={item.key === activeKey ? "page" : undefined}
               >
                 {item.label}
-              </Link>
+              </Link>}
             </li>
           ))}
         </ul>

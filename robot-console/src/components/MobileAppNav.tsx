@@ -53,6 +53,11 @@ export function MobileAppNav({
             {Icon ? <Icon aria-hidden="true" size={18} strokeWidth={2.1} /> : null}
             {item.label}
           </motion.button>
+        ) : item.href === "/garden" ? (
+          <a key={item.key} href={item.href} className="home-bottom-nav__item">
+            {Icon ? <Icon aria-hidden="true" size={18} strokeWidth={2.1} /> : null}
+            {item.label}
+          </a>
         ) : (
           <Link
             className={`home-bottom-nav__item${activeKey === item.key ? " is-active" : ""}`}
