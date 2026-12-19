@@ -53,15 +53,15 @@ function desk7(){
  <article><h2>教职工后台</h2><div class=tiles7>${Object.entries({teacher:'申请带班、查看审批结果',class:'查看班级明细和游戏区观察',review:'核对申请、授权或停用',school:'设置班级、人数和默认目标',events:'新建场次、编辑地图和开收场',all:'全园统计和复盘报告'}).map(([k,v])=>'<a href="'+link7(k)+'"><b>'+pages7[k]+'　›</b><small>'+v+'</small></a>').join('')}</div><button class=light onclick="share7()">复制教师入口</button> <button class=light onclick="share7('note')">复制通知和链接</button></article>`)
 }
 function toPrint(mode){location.assign(link7('print')+'&mode='+mode)}
-const login7='<p>使用科小贝账号登录后，回到本页刷新。负责人请使用网站管理员账号。</p><a class="navlink current" href="/auth" target="_blank" rel="noopener">登录科小贝</a> <button class=light onclick="location.reload()">刷新权限</button>'
-function blocked7(){shell7('<article><h2>仅限园所负责人</h2>'+login7+'<p>带班老师可通过教师入口申请班级权限。</p>'+anchor7('teacher')+'</article>')}
+const login7='<p>使用科小贝账号登录后，回到本页刷新。科学故事、科学实验审核老师和网站管理员可直接管理游园活动。</p><a class="navlink current" href="/auth" target="_blank" rel="noopener">登录科小贝</a> <button class=light onclick="location.reload()">刷新权限</button>'
+function blocked7(){shell7('<article><h2>仅限游园管理人员</h2>'+login7+'<p>带班老师可通过教师入口申请班级权限。</p>'+anchor7('teacher')+'</article>')}
 const checked7=id=>[...$(id).querySelectorAll('input[type=checkbox]:checked')].map(e=>e.value)
 const chips7=(items,values,id)=>'<div id="'+id+'" class=chips7>'+items.map(c=>'<label><input type=checkbox value="'+c+'" '+(values.includes(c)?'checked':'')+'>'+c+'</label>').join('')+'</div>'
 function teacher7(){
  let m=org.mine
  let status=m?'<article><h2>'+m.name+' · '+state7[m.status]+'</h2>核对号　<b>'+m.id+'</b><p>申请班级　'+m.requested.join('、')+'</p>'+(m.note?'<p>审批说明　'+m.note+'</p>':'')+'<button class=light onclick="location.reload()">刷新进度</button></article>':''
  let apply=org.signed&&!local&&(!m||m.status=='returned')
- shell7((local?'<article><h2>园所负责人</h2>'+anchor7('review')+anchor7('events')+anchor7('all')+'</article>':status)+
+ shell7((local?'<article><h2>游园活动管理</h2>'+anchor7('review')+anchor7('events')+anchor7('all')+'</article>':status)+
  (org.allowed.length||local?'<article><h2>查看成绩</h2><p>'+ (local?'全园班级':org.allowed.join('、'))+'</p>'+anchor7('class','进入班级看板','current')+' <button class=light onclick="logout7()">退出带班口令</button></article>':'')+
  (apply?'<article><h2>申请带班权限</h2><label>教师称呼<input id=teacherName maxlength=18 placeholder="例：陈老师" value="'+(m?.name||'')+'"></label><p>勾选负责的班级，可多选</p>'+chips7(org.classes,m?.requested||[],'wanted')+'<button onclick="submit7()">提交申请</button></article>':org.signed?'':'<article><h2>使用账号申请带班</h2>'+login7+'</article>')+
  '<article><h2>已有带班口令</h2><p>仅限对应班级，无法访问全园管理。</p><input type=password id=pass7 autocomplete=off placeholder="输入班级口令"> <button onclick="viaKey7()">进入看板</button></article>')

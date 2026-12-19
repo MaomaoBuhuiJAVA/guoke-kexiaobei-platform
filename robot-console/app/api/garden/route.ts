@@ -1,3 +1,4 @@
+import { canReviewSubmissions } from "@/lib/review-access";
 import { completeModel } from "@/lib/native-workflow/model";
 import { getSessionUser } from "@/lib/auth";
 import { config, gardenQR, noCache, performAction } from "@/lib/garden";
@@ -31,11 +32,11 @@ export async function POST(req:Request){
     if(payload.a==="version")return reply({revision:(await config(event)).revision});
     if(limited(req,payload.a))return reply({error:"操作过于频繁，请稍后重试"},429);
     const user=publicActions.has(payload.a)?null:await getSessionUser();
-    const admin=user?.role==="ADMIN";
+    const manager=canReviewSubmissions(user);
     if(!user&&!publicActions.has(payload.a)&&!["info","office"].includes(payload.a) && (typeof payload.key!=="string" || !payload.key))
       return reply({error:"请先登录教师看板"},403);
     if(payload.a==="advice"){
-      if(!admin)return reply({error:"仅限园所负责人生成教研建议"},403);
+      if(!manager)return reply({error:"仅限游园管理人员生成教研建议"},403);
       const counts:unknown=payload.metrics;
       if(!Array.isArray(counts)||counts.length<10||counts.length>1204||(counts.length-4)%6||
         !counts.every(v=>Number.isSafeInteger(v)&&v>=0&&v<1000000))
@@ -46,7 +47,7 @@ export async function POST(req:Request){
       ],maxTokens:900,thinking:false,signal:req.signal});
       return reply({advice});
     }
-    const data=await performAction(payload,admin,user?.id);
+    const data=await performAction(payload,manager,user?.id);
     if(payload.a==="stationInfo"&&typeof data.code==="string")data.svg=await gardenQR(data.code,event);
     return reply(data,data.error?400:200);
   }catch{return reply({error:"活动暂时不可用，请稍后再试"},503);}

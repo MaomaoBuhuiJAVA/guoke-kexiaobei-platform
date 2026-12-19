@@ -1,13 +1,14 @@
+import { canReviewSubmissions } from "@/lib/review-access";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { requireAdmin } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
 import { config, gardenDir, gardenQR, noCache } from "@/lib/garden";
 
 export const dynamic="force-dynamic";
 export async function GET(req:Request,{params}:{params:Promise<{asset:string[]}>}){
   const name=(await params).asset.join("/");
   if(/^qr\/(-1|\d+|end)$/.test(name)){
-    if(!await requireAdmin())return new Response(null,{status:403,headers:noCache});
+    if(!canReviewSubmissions(await getSessionUser()))return new Response(null,{status:403,headers:noCache});
     const event=new URL(req.url).searchParams.get("event")||"main";
     if(!/^(main|[0-9a-f]{12})$/.test(event))return new Response(null,{status:404});
     const {codes,removed}=await config(event);
