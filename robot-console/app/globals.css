@@ -5032,13 +5032,9 @@ img {
   outline-offset: 2px;
 }
 
-.home-category-actions__item.is-pending {
+.home-category-actions__item:active {
   border-color: #176b5d;
   background: #e6f4ef;
-}
-
-.home-category-actions__item:disabled {
-  cursor: wait;
 }
 
 .knowledge-card__placeholder {
@@ -5099,20 +5095,6 @@ img {
 
 .home-bottom-nav__item svg {
   flex: none;
-}
-
-.home-page__bottom-anchor {
-  height: 1px;
-  scroll-margin-top: 24px;
-}
-
-.home-page {
-  opacity: 1;
-  transition: opacity 180ms ease;
-}
-
-.home-page--fading {
-  opacity: 0;
 }
 
 /* Literature covers use the existing transparent category illustrations as artwork over a stable palette. */
@@ -5311,10 +5293,6 @@ img {
 
   .home-page {
     position: relative;
-  }
-
-  .home-page--navigating {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
 
   .home-site-header,

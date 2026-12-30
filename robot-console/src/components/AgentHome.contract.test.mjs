@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 const component = fs.readFileSync(path.resolve("src/components/AgentHome.tsx"), "utf8");
-const mobileNav = fs.readFileSync(path.resolve("src/components/MobileAppNav.tsx"), "utf8");
+const page = fs.readFileSync(path.resolve("app/page.tsx"), "utf8");
 const styles = fs.readFileSync(path.resolve("app/globals.css"), "utf8");
 
 function cssRule(selector) {
@@ -74,27 +74,13 @@ test("places hero photos on diagonal layers with fade and scale transitions", ()
   assert.match(styles, /@keyframes home-hero-image-enter\s*\{[\s\S]*?from\s*\{[\s\S]*?opacity:\s*0;[\s\S]*?transform:\s*scale\(1\.08\);[\s\S]*?to\s*\{[\s\S]*?opacity:\s*1;[\s\S]*?transform:\s*scale\(1\);/);
 });
 
-test("animates the three module entries into the mobile navigation before routing", () => {
-  assert.match(component, /LayoutGroup/);
-  assert.match(component, /layoutId=\{`home-module-\$\{item\.key\}`\}/);
-  assert.match(component, /home-page--fading/);
-  assert.match(component, /router\.push\(`\/lab\?type=\$\{encodeURIComponent\(category\)\}`\)/);
-  assert.match(component, /setTimeout\(\(\) => \{[\s\S]*?setHomeFade\(true\)/);
-  assert.doesNotMatch(component, /scrollIntoView\(/);
+test("keeps category links visible without shared layout animations or a routing timer", () => {
+  assert.doesNotMatch(component, /layoutId=|LayoutGroup|home-page--fading|setTimeout\(/);
+  assert.doesNotMatch(styles, /\.home-page--fading/);
 });
 
-test("keeps the mobile module transition under 400 milliseconds", () => {
-  assert.match(component, /const HOME_MOBILE_MODULE_FADE_DELAY_MS = 150;/);
-  assert.match(component, /const HOME_MOBILE_MODULE_ROUTE_DELAY_MS = 380;/);
-  assert.match(component, /const HOME_MOBILE_MODULE_LAYOUT_DURATION_S = 0\.28;/);
-  assert.match(component, /\}, HOME_MOBILE_MODULE_FADE_DELAY_MS\);/);
-  assert.match(component, /\}, HOME_MOBILE_MODULE_ROUTE_DELAY_MS\);/);
-  assert.match(component, /duration: HOME_MOBILE_MODULE_LAYOUT_DURATION_S/);
-  assert.match(component, /layoutDuration=\{HOME_MOBILE_MODULE_LAYOUT_DURATION_S\}/);
-  assert.match(mobileNav, /layoutDuration\?: number/);
-  assert.match(mobileNav, /duration: layoutDuration/);
-  assert.match(cssRule(".home-page"), /transition:\s*opacity 180ms ease/);
-  assert.doesNotMatch(component, /\}, 720\);/);
+test("does not load or serialize unused site data on the home route", () => {
+  assert.doesNotMatch(page, /getSiteData|campusPhotos|rooms/);
 });
 
 test("uses the same module icon family as the lab navigation", () => {

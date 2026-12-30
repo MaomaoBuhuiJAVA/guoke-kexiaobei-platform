@@ -2,9 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { LayoutGroup, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -16,13 +14,11 @@ import {
 } from "lucide-react";
 import { SciencePet } from "@/components/SciencePet";
 import { MobileAppNav, type MobileAppNavItem } from "@/components/MobileAppNav";
-import type { SiteData } from "@/lib/site-data";
 import type { SessionUser } from "@/lib/auth";
 import { AccountMenu } from "@/components/AccountMenu";
 import {ResourceHeaderBrand} from "./ResourceHeaderBrand";
 
 type AgentHomeProps = {
-  data: Pick<SiteData, "profile">;
   initialUser?: SessionUser | null;
 };
 
@@ -50,54 +46,23 @@ const capabilities = [
 ];
 
 const homeCategoryItems: MobileAppNavItem[] = [
-  { key: "科学诗", label: "科学诗", href: "#lab", icon: BookOpen },
-  { key: "科学故事", label: "科学故事", href: "#lab", icon: Clapperboard },
-  { key: "科学实验", label: "科学实验", href: "#lab", icon: FlaskConical },
-];
-
-const HOME_MOBILE_MODULE_FADE_DELAY_MS = 150;
-const HOME_MOBILE_MODULE_ROUTE_DELAY_MS = 380;
-const HOME_MOBILE_MODULE_LAYOUT_DURATION_S = 0.28;
+  { label: "科学诗", icon: BookOpen },
+  { label: "科学故事", icon: Clapperboard },
+  { label: "科学实验", icon: FlaskConical },
+].map(({ label, icon }) => ({
+  key: label,
+  label,
+  icon,
+  href: `/lab?type=${encodeURIComponent(label)}`,
+}));
 
 export function AgentHome({ initialUser }: AgentHomeProps) {
-  const router = useRouter();
   const mobileNavItems: MobileAppNavItem[] = initialUser
     ? [...homeCategoryItems, { key: "games", label: "科学乐园", href: "/games", icon: Gamepad2 }]
     : homeCategoryItems;
   const [activeHeroIndex, setActiveHeroIndex] = useState(0);
-  const [pendingCategory, setPendingCategory] = useState<string | null>(null);
-  const [homeFade, setHomeFade] = useState(false);
-  const fadeTimerRef = useRef<number | null>(null);
-  const routeTimerRef = useRef<number | null>(null);
   const secondaryHeroIndex = (activeHeroIndex + 1) % homeHeroImages.length;
   const secondaryHeroImage = homeHeroImages[secondaryHeroIndex];
-
-  function navigateToCategory(category: string) {
-    if (pendingCategory) return;
-
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isMobileViewport = window.matchMedia("(max-width: 720px)").matches;
-    if (reducedMotion || !isMobileViewport) {
-      router.push(`/lab?type=${encodeURIComponent(category)}`);
-      return;
-    }
-
-    setPendingCategory(category);
-
-    fadeTimerRef.current = window.setTimeout(() => {
-      setHomeFade(true);
-    }, HOME_MOBILE_MODULE_FADE_DELAY_MS);
-    routeTimerRef.current = window.setTimeout(() => {
-      router.push(`/lab?type=${encodeURIComponent(category)}`);
-    }, HOME_MOBILE_MODULE_ROUTE_DELAY_MS);
-  }
-
-  useEffect(() => {
-    return () => {
-      if (fadeTimerRef.current !== null) window.clearTimeout(fadeTimerRef.current);
-      if (routeTimerRef.current !== null) window.clearTimeout(routeTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -108,8 +73,7 @@ export function AgentHome({ initialUser }: AgentHomeProps) {
   }, []);
 
   return (
-    <LayoutGroup id="home-module-transition">
-      <div className={`home-page min-h-screen bg-[#f7f7f2] text-[#173b42]${pendingCategory ? " home-page--navigating" : ""}${homeFade ? " home-page--fading" : ""}`}>
+    <div className="home-page min-h-screen bg-[#f7f7f2] text-[#173b42]">
       <header className="home-site-header sticky top-0 z-30 border-b border-[#dce8e2]/90 bg-[#f7f7f2]/92 backdrop-blur-xl">
         <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <ResourceHeaderBrand/>
@@ -155,27 +119,18 @@ export function AgentHome({ initialUser }: AgentHomeProps) {
               </p>
 
               <div className="home-category-actions mt-8 grid gap-2 sm:grid-cols-3">
-                {pendingCategory
-                  ? null
-                  : homeCategoryItems.map((item) => {
-                      const Icon = item.icon;
-
-                      return (
-                        <motion.button
-                          aria-label={`进入${item.label}模块`}
-                          className="home-category-actions__item"
-                          key={item.key}
-                          layoutId={`home-module-${item.key}`}
-                          onClick={() => navigateToCategory(item.key)}
-                          transition={{ layout: { duration: HOME_MOBILE_MODULE_LAYOUT_DURATION_S, ease: [0.22, 1, 0.36, 1] } }}
-                          type="button"
-                        >
-                          {Icon ? <Icon aria-hidden="true" size={18} /> : null}
-                          <span>{item.label}</span>
-                          <ArrowRight aria-hidden="true" size={15} />
-                        </motion.button>
-                      );
-                    })}
+                {homeCategoryItems.map(({ key, href, label, icon: Icon }) => (
+                  <Link
+                    aria-label={`进入${label}模块`}
+                    className="home-category-actions__item"
+                    href={href}
+                    key={key}
+                  >
+                    {Icon ? <Icon aria-hidden="true" size={18} /> : null}
+                    <span>{label}</span>
+                    <ArrowRight aria-hidden="true" size={15} />
+                  </Link>
+                ))}
               </div>
 
               <div className="home-hero__support-points mt-9 flex flex-wrap gap-x-6 gap-y-3 text-sm text-[#59736d]">
@@ -243,20 +198,8 @@ export function AgentHome({ initialUser }: AgentHomeProps) {
 
       </main>
 
-      <div className="home-page__bottom-anchor" aria-hidden="true" />
-
-      <MobileAppNav
-        items={mobileNavItems}
-        activeKey={pendingCategory ?? ""}
-        layoutIdPrefix="home-module"
-        layoutDuration={HOME_MOBILE_MODULE_LAYOUT_DURATION_S}
-        onSelect={(item) => {
-          if (item.key !== "games") navigateToCategory(item.key);
-        }}
-      />
-
+      <MobileAppNav items={mobileNavItems} activeKey="" />
       <SciencePet accountId={initialUser?.id} />
-      </div>
-    </LayoutGroup>
+    </div>
   );
 }

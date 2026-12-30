@@ -16,10 +16,7 @@ test("home exposes only the three science modules as mobile entry actions", () =
   assert.match(home, /科学故事/);
   assert.match(home, /科学实验/);
   assert.match(home, /\/lab\?type=/);
-  assert.match(home, /home-page__bottom-anchor/);
-  assert.match(home, /LayoutGroup/);
-  assert.match(home, /layoutId=\{`home-module-\$\{item\.key\}`\}/);
-  assert.match(home, /home-page--fading/);
+  assert.doesNotMatch(home, /href: "#lab"|pendingCategory/);
   assert.doesNotMatch(home, />开始对话<\/button>/);
   assert.doesNotMatch(home, />进入科小贝实验室<\/Link>/);
 });

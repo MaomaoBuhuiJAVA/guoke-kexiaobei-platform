@@ -20,16 +20,29 @@ import { ScienceLab } from "./ScienceLab";
 
 // Isolated synthetic session props; these tests never create accounts or records.
 const user: SessionUser = { id: "navigation-test", name: "导航测试用户", role: "USER" };
-const data = { profile: { shortName: "国科二幼" } } as React.ComponentProps<typeof AgentHome>["data"];
 const renderers = [
-  ["home", (session: SessionUser | null) => <AgentHome data={data} initialUser={session} />],
+  ["home", (session: SessionUser | null) => <AgentHome initialUser={session} />],
   ["lab", (session: SessionUser | null) => <ScienceLab initialItems={[]} initialUser={session} />],
 ] as const;
 
 describe("science park navigation", () => {
+  it("renders all three categories as direct links before hydration in both home menus", () => {
+    const categories = ["科学诗", "科学故事", "科学实验"];
+    for (const session of [null, user]) {
+      const $ = load(renderToStaticMarkup(<AgentHome initialUser={session} />));
+      for (const menu of [".home-category-actions", ".home-bottom-nav"]) {
+        const links = $(menu).find("a").slice(0, 3);
+        expect(links.map((_, link) => $(link).text()).get()).toEqual(categories);
+        expect(links.map((_, link) => $(link).attr("href")).get()).toEqual(
+          categories.map((category) => `/lab?type=${encodeURIComponent(category)}`),
+        );
+      }
+    }
+  });
+
   it("removes the home header shortcut and hero promotion for both session states", () => {
     for (const session of [null, user]) {
-      const $ = load(renderToStaticMarkup(<AgentHome data={data} initialUser={session} />));
+      const $ = load(renderToStaticMarkup(<AgentHome initialUser={session} />));
       expect($("header a[href='/games']").length).toBe(0);
       expect($(".home-hero__copy a[href='/games']").length).toBe(0);
     }
