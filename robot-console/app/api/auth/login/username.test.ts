@@ -1,6 +1,6 @@
 import {beforeEach, expect, it, vi} from "vitest";
 vi.mock("@/lib/auth", () => ({createSession: vi.fn()}));
-vi.mock("@/lib/prisma", () => ({prisma: {user: {findUnique: vi.fn(), update: vi.fn()}}}));
+vi.mock("@/lib/prisma", () => ({prisma: {loginLog: {create: vi.fn()}, user: {findUnique: vi.fn(), update: vi.fn()}}}));
 vi.mock("bcryptjs", () => ({default: {compare: vi.fn(async () => true)}}));
 import {prisma} from "@/lib/prisma";
 import {createSession} from "@/lib/auth";
@@ -25,9 +25,18 @@ it("accepts a phone in the username field",async()=>{
 it("requires the password for either login identifier",async()=>{
  vi.mocked(bcrypt.compare).mockResolvedValue(false as never);
  expect((await POST(request({identifier:"teacher_one",password:"wrong",acceptedPolicies:true}))).status).toBe(401);
- expect(createSession).not.toHaveBeenCalled();
+ expect(createSession).not.toHaveBeenCalled();expect(prisma.loginLog.create).not.toHaveBeenCalled();
 });
 it("rejects ambiguous numeric usernames and malformed identifiers",async()=>{
  for(const identifier of ["1234",{},"a".repeat(25),"a b"]){expect((await POST(request({identifier,password:"password"}))).status).toBe(400);}
  expect(prisma.user.findUnique).not.toHaveBeenCalled();
+});
+
+it("records repeated logins separately and skips a failed session", async () => {
+ const submit=()=>POST(request({identifier:user.username,password:"password",acceptedPolicies:true}));
+ await submit();await submit();
+ vi.mocked(createSession).mockRejectedValueOnce(new Error("session unavailable"));
+ expect((await submit()).status).toBe(503);
+ expect(prisma.loginLog.create).toHaveBeenCalledTimes(2);
+ expect(prisma.loginLog.create).toHaveBeenCalledWith({data:{userId:user.id,method:"password"}});
 });

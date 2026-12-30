@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 vi.mock("@/lib/auth", () => ({ createSession: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: vi.fn(), count: vi.fn(), create: vi.fn() } } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { loginLog: {create: vi.fn()}, user: { findUnique: vi.fn(), count: vi.fn(), create: vi.fn() } } }));
 import { createSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { POST } from "./route";
@@ -39,6 +39,7 @@ describe("ordinary account registration", () => {
     const response = await POST(request());
     expect(response.status).toBe(201);
     expect(createSession).toHaveBeenCalled();
+    expect(prisma.loginLog.create).toHaveBeenCalledWith({data: {userId: "new-user", method: "register"}});
     expect(vi.mocked(prisma.user.create).mock.calls[0][0].data.phoneVerified).toBe(false);
   });
   it("creates an ordinary user even in an empty database and ignores submitted admin role", async () => {
@@ -114,6 +115,7 @@ describe("ordinary account registration", () => {
     const response = await POST(request());
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({ registered: true, requiresLogin: true });
+    expect(prisma.loginLog.create).not.toHaveBeenCalled();
   });
   it.each([undefined, "wrong", "GUOKEEY", 123])("rejects teacher registration with an invalid invitation code", async (teacherCode) => {
     expect((await POST(request({ ...valid, accountType: "TEACHER", teacherCode }))).status).toBe(400);

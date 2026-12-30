@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from "vitest";
 vi.mock("@/lib/auth", () => ({ADMIN_PHONE: "13967719299", createSession: vi.fn(), getSessionUser: vi.fn()}));
-vi.mock("@/lib/prisma", () => ({prisma: {user: {findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn(), create: vi.fn()}}}));
+vi.mock("@/lib/prisma", () => ({prisma: {loginLog: {create: vi.fn()}, user: {findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn(), create: vi.fn()}}}));
 vi.mock("@/lib/sms", () => ({verifySms: vi.fn(), sendSms: vi.fn(), isSmsPurpose: (value: unknown) => ["login", "register", "reset_password", "phone_current", "phone_new", "admin"].includes(value as string)}));
 vi.mock("bcryptjs", () => ({default: {hash: vi.fn(async () => "hashed-new-password"), compare: vi.fn(async () => true)}}));
 import bcrypt from "bcryptjs";
@@ -78,6 +78,7 @@ describe("SMS sending and login", () => {
     expect(verifySms).toHaveBeenCalledWith([{...proof, purpose: "login"}]);
     expect(prisma.user.updateMany).toHaveBeenCalledWith({where: {id: user.id, phone: user.phone, sessionVersion: 2}, data: expect.objectContaining({lastLoginMethod: "sms"})});
     expect(createSession).toHaveBeenCalledWith(expect.objectContaining({role: "USER", identityVerified: false, sessionVersion: 2}));
+    expect(prisma.loginLog.create).toHaveBeenCalledWith({data: {userId: user.id, method: "sms"}});
     expect(prisma.user.create).not.toHaveBeenCalled();
     expect(JSON.stringify(await response.json())).not.toContain("passwordHash");
   });
@@ -95,6 +96,7 @@ describe("SMS sending and login", () => {
   it("does not verify a changed phone or issue a session after a concurrent account change", async () => {
     vi.mocked(prisma.user.updateMany).mockResolvedValue({count: 0});
     expect((await login(request({...proof, acceptedPolicies: true}))).status).toBe(409);
+    expect(prisma.loginLog.create).not.toHaveBeenCalled();
     expect(createSession).not.toHaveBeenCalled();
     expect(prisma.user.updateMany).toHaveBeenCalledWith({where: {id: user.id, phone: user.phone, sessionVersion: 2}, data: expect.objectContaining({phoneVerified: true, lastLoginMethod: "sms"})});
   });

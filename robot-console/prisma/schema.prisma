@@ -92,6 +92,7 @@ model User {
   sessionVersion Int @default(0)
   lastLoginAt DateTime?
   lastLoginMethod String? @db.VarChar(16)
+  loginLogs    LoginLog[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -112,6 +113,17 @@ model User {
   scienceGameProfiles  ScienceGameProfile[]
   scienceGameCompletions ScienceGameCompletion[]
   scienceGameEvents    ScienceGameEvent[]
+}
+
+model LoginLog {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loggedInAt DateTime @default(now()) @db.Timestamptz(3)
+  method     String?  @db.VarChar(16)
+
+  @@index([loggedInAt, id])
+  @@index([userId])
 }
 
 model ScienceGameProfile {

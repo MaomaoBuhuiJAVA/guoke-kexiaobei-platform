@@ -8,12 +8,14 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {createPortal} from "react-dom";
 import {useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent} from "react";
-import {ChevronDown, ImagePlus, KeyRound, LoaderCircle, LogOut, MessageSquareText, Phone, ShieldCheck, UserRound, X} from "lucide-react";
+import {ChevronDown, History, ImagePlus, KeyRound, LoaderCircle, LogOut, MessageSquareText, Phone, ShieldCheck, UserRound, X} from "lucide-react";
+import {AdminLoginLogs} from "./AdminLoginLogs";
 import type {SessionUser} from "@/lib/auth";
 import {ACCOUNT_AVATARS, isPresetAvatar} from "@/lib/account-avatar";
 import {AccountSecurityForm, type AccountSecurityView} from "./AccountSecurityForm";
 import styles from "./AccountMenu.module.css";
 
+type AccountView = "profile" | "avatar" | "loginLogs" | AccountSecurityView;
 const mobileQuery = "(max-width: 720px)";
 const subscribeMobile = (onChange: () => void) => {
   const query = window.matchMedia(mobileQuery);
@@ -35,7 +37,7 @@ function Avatar({user}: {user: SessionUser}) {
 export function AccountMenu({initialUser}: {initialUser?: SessionUser | null}) {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null | undefined>(initialUser);
-  const [view, setView] = useState<"profile" | "avatar" | AccountSecurityView | null>(null);
+  const [view, setView] = useState<AccountView | null>(null);
   const [name, setName] = useState("");
   const [selectedAvatar, setSelectedAvatar] = useState("");
   const [busy, setBusy] = useState(false);
@@ -104,7 +106,7 @@ export function AccountMenu({initialUser}: {initialUser?: SessionUser | null}) {
     }
   }, [view, isMobile]);
 
-  function edit(next: "profile" | "avatar" | AccountSecurityView) {
+  function edit(next: AccountView) {
     if (!user) return;
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
     trigger.current = details.current?.querySelector("summary") || null;
@@ -189,13 +191,15 @@ export function AccountMenu({initialUser}: {initialUser?: SessionUser | null}) {
             {(user.role === "ADMIN" || user.canReview) && <Link href="/admin/reviews"><ShieldCheck size={17} aria-hidden="true" />审核中心</Link>}
             {user.role === "ADMIN" && <Link href="/admin/feedback"><MessageSquareText size={17} aria-hidden="true" />网站意见箱</Link>}
             {user.role === "ADMIN" && <Link href="/admin/users"><UserRound size={17} aria-hidden="true" />注册账户管理</Link>}
+            {user.role === "ADMIN" && <button type="button" disabled={busy} onClick={() => edit("loginLogs")}><History size={17} aria-hidden="true" />登录日志</button>}
             <button className={styles.logout} type="button" disabled={busy} onClick={() => void logout()}><LogOut size={17} aria-hidden="true" />{busy ? "正在退出…" : "退出登录"}</button>
             {notice && !view && <p className={styles.error} role="alert">{notice}</p>}
           </div>
         </details>
         {view && <dialog className={styles.dialog} ref={dialog} aria-labelledby={`${id}-title`} onCancel={event => {event.preventDefault(); closeDialog();}}>
-          <div className={styles.dialogHeading}><h2 id={`${id}-title`}>{{profile: "修改昵称", avatar: "修改头像", username: "修改用户名", password: "修改密码", phone: user.phone ? "修改绑定手机号" : "绑定手机号"}[view]}</h2><button type="button" aria-label="关闭" disabled={busy} onClick={closeDialog}><X size={20} /></button></div>
-          {view === "username" || view === "password" || view === "phone" ? <AccountSecurityForm key={view} view={view} user={user} busy={busy} setBusy={setBusy} onCancel={closeDialog} onSaved={updated => {
+          <div className={styles.dialogHeading}><h2 id={`${id}-title`}>{{loginLogs: "登录日志", profile: "修改昵称", avatar: "修改头像", username: "修改用户名", password: "修改密码", phone: user.phone ? "修改绑定手机号" : "绑定手机号"}[view]}</h2><button type="button" aria-label="关闭" disabled={busy} onClick={closeDialog}><X size={20} /></button></div>
+          {view === "loginLogs" ? <AdminLoginLogs /> :
+          view === "username" || view === "password" || view === "phone" ? <AccountSecurityForm key={view} view={view} user={user} busy={busy} setBusy={setBusy} onCancel={closeDialog} onSaved={updated => {
             if (updated) setUser(current => current ? {...current, ...updated} : updated);
             dialog.current?.close(); setView(null); router.refresh(); trigger.current?.focus();
           }} /> : <form onSubmit={event => void saveProfile(event)}>

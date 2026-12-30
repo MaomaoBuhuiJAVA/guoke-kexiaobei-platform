@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from "vitest";
 vi.mock("@/lib/auth", () => ({ADMIN_PHONE: "13967719299", createSession: vi.fn(), createAdminSmsSession: vi.fn()}));
-vi.mock("@/lib/prisma", () => ({prisma: {user: {findUnique: vi.fn(), updateMany: vi.fn()}}}));
+vi.mock("@/lib/prisma", () => ({prisma: {loginLog: {create: vi.fn()}, user: {findUnique: vi.fn(), updateMany: vi.fn()}}}));
 vi.mock("@/lib/sms", () => ({verifySms: vi.fn()}));
 import {createAdminSmsSession, createSession} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
@@ -23,6 +23,7 @@ describe("administrator SMS verification", () => {
     expect(response.status, JSON.stringify(await response.clone().json())).toBe(200);
     expect(verifySms).toHaveBeenCalledWith([{phone: "13967719299", challengeId: "challenge", code: "123456", purpose: "admin"}]);
     expect(createAdminSmsSession).toHaveBeenCalledWith("admin");
+    expect(prisma.loginLog.create).toHaveBeenCalledWith({data: {userId: admin.id, method: "admin_sms"}});
     expect(createSession).not.toHaveBeenCalled();
     expect(JSON.stringify(await response.json())).not.toContain("email");
   });

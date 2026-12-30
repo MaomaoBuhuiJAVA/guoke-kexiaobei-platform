@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { createSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {recordLogin} from "@/lib/login-log";
 import {normalizeUsername} from "@/lib/username";
 import {startSiteErrorTrace} from "@/lib/site-error-trace";
 
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
     const sessionUser = { id: user.id, name: user.name, username: user.username, phone: user.phone, role: user.role, accountType: user.accountType, identityVerified: user.identityVerified };
     await prisma.user.update({where: {id: user.id}, data: {lastLoginAt: new Date(), lastLoginMethod: "password"}});
     await createSession({...sessionUser, sessionVersion: user.sessionVersion});
+    await recordLogin(user.id, "password");
     return reply({ user: sessionUser }, 200);
   } catch (error) { return trace.respond(reply({ error: "登录服务暂时无法连接，请稍后重试" }, 503),stage,error); }
 }

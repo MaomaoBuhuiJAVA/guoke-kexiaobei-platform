@@ -24,6 +24,9 @@ describe("account avatar menu", () => {
     const teacher=renderToStaticMarkup(<AccountMenu initialUser={{...user,accountType:"TEACHER",identityVerified:true,canReview:true}} />);
     expect(teacher).toContain('href="/admin/reviews"');
     expect(teacher).not.toContain('href="/admin/users"');
+    expect(teacher).not.toContain("登录日志");
+    expect(renderToStaticMarkup(<AccountMenu initialUser={user} />)).not.toContain("登录日志");
+    expect(renderToStaticMarkup(<AccountMenu initialUser={{...user,role:"ADMIN"}} />)).toContain("登录日志");
     expect(renderToStaticMarkup(<AccountMenu initialUser={{...user,accountType:"TEACHER",identityVerified:false}} />)).not.toContain("审核中心");
     expect(renderToStaticMarkup(<AccountMenu initialUser={{...user,role:"ADMIN"}} />)).toContain('href="/admin/users"');
   });

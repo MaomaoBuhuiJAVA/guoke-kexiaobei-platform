@@ -1,6 +1,7 @@
 import {ADMIN_PHONE, createAdminSmsSession} from "@/lib/auth";
 import {authError, authPhone, authReply, readAuthJson, smsProof, AuthRequestError} from "@/lib/auth-request";
 import {prisma} from "@/lib/prisma";
+import {recordLogin} from "@/lib/login-log";
 import {verifySms} from "@/lib/sms";
 
 export async function POST(request: Request) {
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
     });
     if (updated.count !== 1) throw new AuthRequestError("账号已更新，请重新获取验证码。", 409);
     await createAdminSmsSession(user.id);
+    await recordLogin(user.id, "admin_sms");
     return authReply({verified: true});
   } catch (error) {
     return authError(error);

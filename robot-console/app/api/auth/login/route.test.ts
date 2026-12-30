@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import bcrypt from "bcryptjs";
 vi.mock("@/lib/auth", () => ({ createSession: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: vi.fn(), update: vi.fn() } } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { loginLog: {create: vi.fn()}, user: { findUnique: vi.fn(), update: vi.fn() } } }));
 import { prisma } from "@/lib/prisma";
 import { POST } from "./route";
 const phone = "13900000000";
@@ -13,6 +13,7 @@ it("logs in the existing administrator using phone and does not expose email or 
   vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "admin", name: "园方", phone, email: "admin@gk2y.local", passwordHash: await bcrypt.hash(password, 4), role: "ADMIN", accountType: null, identityVerified: false } as never);
   const result = await POST(request({ phone, password, ...consent }));
   expect(result.status).toBe(200);
+  expect(prisma.loginLog.create).toHaveBeenCalledWith({data: {userId: "admin", method: "password"}});
   expect(prisma.user.update).toHaveBeenCalledWith({where: {id: "admin"}, data: expect.objectContaining({lastLoginMethod: "password"})});
   expect(await result.json()).toEqual({ user: { id: "admin", name: "园方", phone, role: "ADMIN", accountType: null, identityVerified: false } });
 });
@@ -37,6 +38,15 @@ it("does not expose a database error", async () => {
 it("denies a wrong password", async () => {
   vi.mocked(prisma.user.findUnique).mockResolvedValue({ passwordHash: await bcrypt.hash(password, 4) } as never);
   expect((await POST(request({ phone, password: "incorrect", ...consent }))).status).toBe(401);
+});
+it("keeps a successful login valid when log storage fails", async () => {
+  vi.mocked(prisma.user.findUnique).mockResolvedValue({id: "u1", passwordHash: await bcrypt.hash(password, 4)} as never);
+  vi.mocked(prisma.loginLog.create).mockRejectedValueOnce(new Error("private detail"));
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    expect((await POST(request({phone, password, ...consent}))).status).toBe(200);
+    expect(warn).toHaveBeenCalledWith("登录日志写入失败");
+  } finally {warn.mockRestore();}
 });
 it("rejects cross-site login", async () => {
   const req = request({ phone, password, ...consent });

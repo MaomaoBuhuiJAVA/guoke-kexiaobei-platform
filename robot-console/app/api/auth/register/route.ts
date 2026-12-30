@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { createSession } from "@/lib/auth";
+import {recordLogin} from "@/lib/login-log";
 import { prisma } from "@/lib/prisma";
 import {normalizeUsername} from "@/lib/username";
 
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
     });
     try { await createSession(user); }
     catch { return reply({ registered: true, requiresLogin: true }, 201); }
+    await recordLogin(user.id, "register");
     return reply({ registered: true, user }, 201);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return reply({ error: "该手机号或用户名已注册，请直接登录或更换用户名。" }, 409);
