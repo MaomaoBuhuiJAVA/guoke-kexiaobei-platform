@@ -34,21 +34,28 @@ describe("single leaderboard shortcut", () => {
     const $ = load(renderToStaticMarkup(<GameShell><div /></GameShell>));
     expect($("a[aria-label='返回科学乐园']").attr("href")).toBe("/games#workshop-bubbles");
   });
+  it("uses the correct return fragment after switching collections", () => {
+    for (const [id, collection] of [["moon","museum"],["ramp","island"],["bubbles","workshop"]]) {
+      state.pathname = "/games/play/" + id;
+      const $ = load(renderToStaticMarkup(<GameShell><div /></GameShell>));
+      expect($("a[aria-label='返回科学乐园']").attr("href")).toBe("/games#" + collection + "-" + id);
+    }
+  });
   it.each([
     ["/games", <GamesHome key="home" />],
     ["/games/growth", <ExplorerGrowth key="growth" />],
     ["/games/play/magnet", <MagnetGame key="magnet" />],
-  ])("%s keeps only the labeled header shortcut", (pathname, content) => {
+  ])("%s has exactly one accessible leaderboard link", (pathname, content) => {
     state.pathname = pathname;
     const $ = load(renderToStaticMarkup(<GameShell>{content}</GameShell>));
     const ranking = $("a[href='/games/leaderboard']");
     expect(ranking.length).toBe(1);
     expect($("header a[href='/games/leaderboard'] span").text()).toBe("排行榜");
     expect(ranking.attr("aria-label")).toBe("排行榜");
-    expect($("nav[aria-label='科学乐园导航'] a[href='/games/leaderboard']").length).toBe(0);
+    expect($("nav[aria-label='科学乐园导航'] a[href='/games/leaderboard']").length).toBe(pathname === "/games" ? 1 : 0);
     if (pathname === "/games") {
       expect($("body").text()).not.toContain("科小贝的动手科学馆");
-      expect($("nav[aria-label='科学乐园导航'] a").map((_, element) => $(element).text()).get()).toEqual(["科学乐园", "我的成长", "资源库"]);
+      expect($("nav[aria-label='科学乐园导航'] a").map((_, element) => $(element).text()).get()).toEqual(["科学乐园", "我的成长", "排行榜", "资源库"]);
     }
   });
 });

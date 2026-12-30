@@ -1,4 +1,7 @@
 import { existsSync } from "node:fs";
+import museumGames from "../../../public/assets/science-games/museum/games.json";
+import { parkGames } from "./park-catalog";
+import { readFavorites } from "./park-preferences";
 import workshopGames from "../../../public/assets/science-games/workshop/games.json";
 import islandGames from "../../../public/assets/science-games/island/games.json";
 import React from "react";
@@ -24,7 +27,9 @@ describe("account-based game pages", () => {
     const $ = load(renderToStaticMarkup(<GamesHome />));
     expect($("section[aria-label='我的游戏记录']").length).toBe(0);
     expect($("footer").length).toBe(0);
-    expect($("h2").map((_, element) => $(element).text()).get()).toEqual(["七杯混色实验室", "磁力打捞", "沉浮实验室", "影子工坊", ...islandGames.map(game => game.title), ...workshopGames.map(game => game.title)]);
+    const titles = $("article h2").map((_, element) => $(element).text()).get();
+    expect(titles).toHaveLength(34);
+    expect(new Set(titles)).toEqual(new Set(["七杯混色实验室", "磁力打捞", "沉浮实验室", "影子工坊", ...islandGames.map(game => game.title), ...workshopGames.map(game => game.title), ...museumGames.map(game => game.title)]));
     expect(islandGames).toHaveLength(10);
     expect(new Set(islandGames.map(g => g.id)).size).toBe(10);
     islandGames.forEach((game, index) => {
@@ -33,7 +38,7 @@ describe("account-based game pages", () => {
       expect(card.find("a").attr("href")).toBe(`/games/play/${game.id}`);
       expect(card.find("img").attr("src")).toBe(`/assets/science-games/island/covers/${game.id}.webp`);
     });
-    expect($('a[href="/games/play/color-lab"]').text()).toBe("开始混色");
+    expect($('a[href="/games/play/color-lab"]').attr("aria-label")).toBe("开始七杯混色实验室");
   });
   it("appends one matching card, cover and play link for each workshop game", () => {
     const $ = load(renderToStaticMarkup(<GamesHome />));
@@ -51,6 +56,26 @@ describe("account-based game pages", () => {
       expect(card.find("img").attr("src")).toBe(`/assets/science-games/workshop/covers/${game.id}.webp`);
       expect(card.find("h2").text()).toBe(game.title);
     });
+  });
+  it("includes all three collections once with play links, favorites and local artwork", () => {
+    const $ = load(renderToStaticMarkup(<GamesHome />));
+    expect(new Set(parkGames.map(g => g.id)).size).toBe(34);
+    expect(parkGames.filter(g => g.collection !== "classic").map(g => g.number).sort((a,b) => a-b)).toEqual(Array.from({length:30},(_,i)=>i+1));
+    for (const g of parkGames) {
+      const card = $("article#" + g.anchor);
+      expect(card.find("a").attr("href")).toBe("/games/play/" + g.id);
+      expect(card.find("button[aria-pressed=false]")).toHaveLength(1);
+      expect(existsSync("public" + g.image)).toBe(true);
+    }
+    for (const game of museumGames) {
+      for (const file of ["index.html","play.css","engine.js",game.module+".js","scene-"+game.id+".webp",...game.extra.map(name=>name+".webp")]) {
+        expect(existsSync("public/assets/science-games/museum/" + file),file).toBe(true);
+      }
+    }
+    expect($(".cats button").length).toBe(5);
+    expect($("#roll").length).toBe(1);
+    expect(readFavorites('["lotus","wind","old","lotus"]')).toEqual(new Set(["lotus","wind"]));
+    expect(readFavorites("[").size).toBe(0);
   });
   it("shows one online leaderboard without local scope tabs or personal summary", () => {
     const $ = load(renderToStaticMarkup(<ExplorationBoard />));

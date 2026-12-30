@@ -1,0 +1,33 @@
+*{box-sizing:border-box}body,html{margin:0;background:#fbf7ef;color:#233c3e;font-family:"Microsoft YaHei","PingFang SC",sans-serif}button,a{border:none;cursor:pointer;color:inherit;background:none;font:inherit;padding:0;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible{outline:4px solid #ef7728;outline-offset:4px}[hidden]{display:none!important}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;font-size:22px;font-weight:900;color:#286659;background:#fff9eb}
+#play{position:fixed;inset:0;width:100%;height:100%;border:0;overflow:hidden;user-select:none;touch-action:none;background:#182d34}#turn{position:fixed;top:max(20px,env(safe-area-inset-top));right:18px;z-index:2;display:none;place-items:center;width:42px;height:42px;color:#ffffef;border:1px solid #fff8;background:#223c47a6;border-radius:50%}
+@media (max-aspect-ratio: 10/14){
+ #turn{display:grid}
+ #play.rotated #world{width:min(100dvh,177.7778vw);transform:rotate(90deg);position:absolute;left:50%;top:50%;translate:-50% -50%}
+ #play.rotated #hud{top:2.8%;bottom:auto}
+ #play.rotated #hud button{width:clamp(36px,5.5cqw,64px)}
+ #play.rotated #reward{bottom:3%;top:auto}
+ #play.rotated #turn{top:calc(32% - 17px);right:5px;opacity:.87;width:34px}
+}
+#play{display:grid;place-items:center;isolation:isolate}
+#play:before{content:"";position:absolute;inset:-8%;background:var(--backdrop) center/cover;filter:blur(40px) brightness(.59);z-index:-1}
+#world{width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative;box-shadow:0 14px 50px #0003;container-type:inline-size}
+#scene{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#scene:active{cursor:grabbing}
+#hud,#hud>div,#reward{display:flex;align-items:center;gap:clamp(6px,.95cqw,17px)}
+#hud{position:absolute;inset:2.8% 1.6% auto;justify-content:space-between;pointer-events:none}#hud button,#again,#close{border-radius:100%;background:#fffcf3f5;box-shadow:inset 0 -3px #0001,0 3px 9px #0e190c26;width:clamp(34px,5.5cqw,72px);aspect-ratio:1;display:grid;place-items:center;pointer-events:auto;border:1.5px solid #fff}
+#hud button:active,#again:active,#next:active{transform:translateY(3px)}#hud button svg,#again svg{width:54%;height:54%}#help{font:900 clamp(25px,3.9cqw,48px) Georgia,serif!important;color:#fff;background:#146c68!important}
+#stars{background:#14242d9e;border-radius:40px;gap:.35cqw!important;padding:.45cqw 1cqw;align-self:start}#stars svg{width:clamp(18px,3cqw,42px);height:auto}
+#reward{position:absolute;left:50%;transform:translateX(-50%);bottom:3%;white-space:nowrap}
+#next,#continue{font-size:clamp(16px,2.2cqw,30px);line-height:1;color:#fff;padding:1.1em 1.7em;border-radius:50px;font-weight:800;background:#146c61;box-shadow:inset 0 -5px #0002,0 4px 10px #10283f30;border:2px solid #fffe}
+#next{padding:.75em 1.35em}dialog{background:#fffbf1;border:0;border-radius:27px;color:#203f42;width:min(90vw,425px);padding:29px 29px 26px;position:fixed;box-shadow:0 18px 66px #0004}dialog::backdrop{background:#142938a8}dialog b{font-size:15px;color:#b3562a}dialog h2{margin:10px 0 13px;font-size:25px}dialog p{margin:0 0 20px;line-height:1.75;font-size:18px}#close{position:absolute;right:15px;top:14px;width:36px;font-size:25px}#continue{width:100%;font-size:19px;padding:.85em}
+@media(max-aspect-ratio:3/2){#hud{top:auto;bottom:calc(100% + 13px)}#hud button,#again{width:clamp(42px,8vw,65px)}#stars svg{width:clamp(22px,4vw,36px)}#stars{align-self:center;padding:6px 12px}#reward{bottom:auto;top:calc(100% + 18px)}#world{width:min(100vw,calc((100dvh - 150px)*1.77778))}#next{font-size:20px}}
+@media(max-height:420px){#tips{padding:15px 24px}dialog h2{margin:3px 0;font-size:21px}dialog p{margin:6px 0 12px;font-size:16px}#continue{font-size:16px;padding:12px}}
+
+body{overflow:hidden;overscroll-behavior:none}
+#load{z-index:10}
+#retry{font-size:18px;min-height:44px;background:#146c61;color:white;padding:10px 24px;border-radius:24px}
+#scene:focus-visible{outline:3px solid #ffcd59;outline-offset:-3px}
+#tips{max-height:96dvh;overflow:auto}
+#reward{z-index:1}
+@media(max-height:420px){#tips h2{margin:4px 40px 6px 0}}
+@media(max-aspect-ratio:3/2) and (max-height:300px){#world{width:min(100vw,177.7778dvh)}#hud{bottom:auto;top:1%}#reward{top:auto;bottom:1%}}

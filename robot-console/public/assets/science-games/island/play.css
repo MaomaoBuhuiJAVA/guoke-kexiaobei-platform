@@ -13,3 +13,19 @@ button:focus-visible{outline:3px dashed #d25830;outline-offset:4px}#loading{posi
 #controls button{pointer-events:auto}
 #loading{align-content:center;gap:12px}
 #loading button{background:#205549;color:white;padding:12px 22px;border-radius:8px}
+
+#manual{width:min(430px,91vw);max-height:94dvh;color:#603b27;border:4px solid #61321c;border-radius:14px;padding:0;box-shadow:0 7px 0 #48241c;background:#fff5d1;overflow:auto}
+#manual::backdrop{background:#10292696}
+#manual .head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#276b5b;color:#fff4ca;font:19px fp}
+#manual .head button{color:#fff9e3;font:30px/1 fp;min-height:36px;min-width:36px}
+#manual section{padding:19px 22px;text-align:center;box-shadow:inset 0 0 0 4px #edbd68}
+#manual h2{font:24px/1.4 fp;color:#603b27;margin:0 0 10px}
+#manual p{font:18px/1.65 "Microsoft YaHei",sans-serif;text-align:left}
+#taskStatus:not(:empty){margin-top:10px;font-size:16px;color:#226b57}
+#manual .primary{margin-top:16px;padding:12px 32px 14px;font-size:21px}
+@media(max-height:440px){#manual{width:min(540px,92vw)}#manual section{padding:11px 18px}#manual .head{padding:4px 11px}#manual p{font-size:16px}#manual h2{font-size:21px;margin-bottom:5px}#manual .primary{padding:9px 24px;margin-top:9px}}
+#screen{cursor:grab}#screen:active{cursor:grabbing}
+
+
+#manual .primary{font-family:fp, sans-serif; color:#fff; background:#276b5b; border:2px solid #164f43; border-radius:8px; box-shadow:0 3px #164f43}
+#manual #taskStatus:empty{display:none}

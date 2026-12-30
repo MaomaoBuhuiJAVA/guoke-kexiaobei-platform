@@ -28,7 +28,6 @@ syncBadges();
 window.addEventListener('storage',e=>{
  if(e.key!==lvKey||!e.newValue)return;
  mergeBadges(e.newValue);
-
 });
 function win(msg){
  if(state==='won')return;
@@ -43,9 +42,11 @@ function advance(){
  startLevel((level+1)%3)
 }
 function startLevel(n){
+ dismissHelp();predict=trailHint=contactPoint=null;fanBurst=-2;
  game?.stop?.();cancelGesture();level=n;state='aim';time=0;wonTime=0;lastFrame='';pressed=over=null;
- if(activeId===1){game=null;power=1;reset(false)}
+ if(activeId===1){game=windScene();power=1;reset(false)}
  else {game=island[activeId](level);refresh()}
+ opening=help;
 }
 function leaveGame(){
   const destination='/games#island-'+(requestedGame||'');
@@ -70,18 +71,19 @@ function resize(){
  $('stage').style.cssText='width:'+Math.floor(640*s)+'px;height:'+Math.floor(H*s)+'px';
  screenCanvas.height=2*H;c=ctx;c.setTransform(2,0,0,2,0,0);c.imageSmoothingEnabled=false;
  stageY=isNarrow?ir((H-360)/2-33):0;
- lastFrame='';refresh()
+ lastFrame='';refresh();if(instruction.open)render(0)
 }
 window.addEventListener('resize',resize);
 document.addEventListener('fullscreenchange',resize);
 function setupButtons(opts){
- const t=isNarrow?1.78:1, x0=isNarrow?291:455,y0=isNarrow?34:14,d=isNarrow?88:44;
+ const t=isNarrow?1.78:1, x0=isNarrow?265:409,y0=isNarrow?34:14,d=isNarrow?74:44;
  hot=[];
  const add=(id,label,x,y,w,h,action,extra={})=>hot.push({id,label,x,y,w,h,action,...extra});
- add('book','返回科学乐园',x0,y0,38*t,39*t,()=>leaveGame());
- add('retry','重玩这一关',x0+d,y0,38*t,39*t,()=>{startLevel(level);effect('toggle')});
- add('sound',hasSound?'关闭音效':'开启音效',x0+d*2,y0,38*t,39*t,()=>{hasSound=!hasSound;effect('toggle');refresh()});
- if(document.fullscreenEnabled)add('full',document.fullscreenElement?'退出全屏':'进入全屏',x0+d*3,y0,38*t,39*t,async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('game').requestFullscreen()}catch{}});
+ add('help','怎么玩',x0,y0,38*t,39*t,helpOn);
+ add('book','返回科学乐园',x0+d,y0,38*t,39*t,()=>leaveGame());
+ add('retry','重玩这一关',x0+d*2,y0,38*t,39*t,()=>{startLevel(level);effect('toggle')});
+ add('sound',hasSound?'关闭音效':'开启音效',x0+d*3,y0,38*t,39*t,()=>{hasSound=!hasSound;effect('toggle');refresh()});
+ if(document.fullscreenEnabled)add('full',document.fullscreenElement?'退出全屏':'进入全屏',x0+d*4,y0,38*t,39*t,async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('game').requestFullscreen()}catch{}});
  if(activeId===1){
  const group=isNarrow?[29,H-284,1.92]:[82,292,1],action=isNarrow?[140,H-151,2.2]:[395,291,1];
  const [x,y,s]=group;
@@ -132,7 +134,7 @@ function refresh(current){
     el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')over=b.id});
     el.addEventListener('pointerleave',()=>{over=null;pressed=null});
     el.addEventListener('pointerdown',()=>pressed=b.id);el.addEventListener('pointercancel',()=>pressed=null);
-    el.addEventListener('click',()=>{pressed=null;if(!gaming||drag)return;
+    el.addEventListener('click',()=>{pressed=null;if(instruction.open||!gaming||drag!==null)return;
       const target=hot.find(h=>h.id===b.id);
       if(target&&!target.disabled)target.action()
     });holder.append(el)
@@ -149,11 +151,15 @@ function cancelGesture(){
  if(drag!==null){const old=drag;drag=null;game?.cancel?.();if(screenCanvas.hasPointerCapture(old))screenCanvas.releasePointerCapture(old)}
  pressed=over=null
 }
-function scenePoint(e){const r=screenCanvas.getBoundingClientRect();return [(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*H/r.height-stageY]}
+function scenePoint(e){
+ const r=screenCanvas.getBoundingClientRect(), y0=activeId===1?(isNarrow?ir(.581*H)-250:0):stageY;
+ return [(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*H/r.height-y0]
+}
 screenCanvas.addEventListener('pointerdown',e=>{
- if(!gaming||!game||state==='won'||drag!==null||e.button!==0||!e.isPrimary)return;
+ if(instruction.open||!gaming||!game||state==='won'||drag!==null||e.button!==0||!e.isPrimary)return;
  if(hasSound&&activeId===7&&window.AudioContext){try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}}
- const p=scenePoint(e);if(p[1]<0||p[1]>360)return;
+ const p=scenePoint(e);if(activeId!==1&&(p[1]<0||p[1]>360))return;
+ ripple(...p);
  drag=e.pointerId;screenCanvas.setPointerCapture(drag);game.down?.(...p);refresh()
 });
 screenCanvas.addEventListener('pointermove',e=>{if(e.pointerId===drag&&state!=='won')game?.move?.(...scenePoint(e))});
@@ -166,7 +172,8 @@ window.addEventListener('pointerup',()=>pressed=null);
 window.addEventListener('blur',cancelGesture);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelGesture()});
 document.addEventListener('keydown',e=>{
- if(!gaming||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(!gaming||e.ctrlKey||e.altKey||e.metaKey||instruction.open)return;
+ if(e.key==='?'||e.key==='F1'){e.preventDefault();helpOn();return}
  if(e.key==='Escape'&&!document.fullscreenElement){leaveGame();return}
  if(e.repeat)return;
  if(activeId===1){
@@ -222,7 +229,10 @@ function ctrlButton(b){
  });
 }
 function render(dt){
- if(activeId===1){update();drawWind();return}
+ if(activeId===1){
+   update();drawWind();
+   c.save();if(isNarrow)c.translate(0,ir(.581*H)-250);cursorNote();c.restore();return
+ }
  cacheField();c=ctx;c.drawImage(bg,0,0,640,H);
  if(isNarrow){
   let n=stageY;
@@ -239,7 +249,7 @@ function render(dt){
   }
  }
  c.save();c.translate(0,stageY);c.beginPath();c.rect(0,0,640,360);c.clip();
- game.draw(time,dt);
+ game.draw(time,dt);cursorNote();
  if(state==='won'&&!lowMotion){
    const f=time-wonTime;
    if(f<1.65)for(let i=0;i<33;i++){
@@ -259,6 +269,7 @@ function render(dt){
 let prev=0;
 function loop(ms){
  if(!gaming)return;
+ if(instruction.open){prev=ms;return}
  if(ms-prev>=15){let dt=clamp((ms-prev)/1000,0,.05);time+=dt;prev=ms;render(dt)}
  frameId=requestAnimationFrame(loop)
 }

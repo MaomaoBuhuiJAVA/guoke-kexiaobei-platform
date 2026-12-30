@@ -9,6 +9,10 @@
 </head>
 <body>
 <div id="game" hidden>
+<dialog id="manual" aria-labelledby="taskTitle">
+ <div class="head"><span id="taskNo"></span><button aria-label="关闭玩法">×</button></div>
+ <section><h2 id="taskTitle"></h2><p id="taskText"></p><p id="taskStatus"></p><button class="primary" autofocus>继续玩</button></section>
+</dialog>
   <div id="stage">
     <canvas id="screen" width="1280" height="720"></canvas>
     <div id="controls"></div>
@@ -18,6 +22,7 @@
 <div id="loading"><p>正在准备实验…</p><button hidden>重新加载</button></div>
 <script src="start.js"></script>
 <script src="pixels.js"></script>
+<script src="manual.js"></script>
 <script src="engine.js"></script>
 <script src="garden.js"></script>
 <script src="lab.js"></script>

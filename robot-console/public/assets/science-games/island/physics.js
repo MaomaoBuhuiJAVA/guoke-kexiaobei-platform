@@ -167,6 +167,7 @@ island[4]=function(L){
    },
    down(x,y){
     if(mode==='roll'||mode==='won')return;
+    if(x>447&&x<602&&y>110&&y<262){launch();return}
     const isCar=Math.abs(x-carPos.x)<58&&Math.abs(y-carPos.y+19)<49;
     if(isCar||fixedHeight&&x>269&&x<454&&y>187||!fixedHeight&&x<230&&y>80)drag={x,y,isCar,moved:false,choice}
    },
@@ -177,7 +178,8 @@ island[4]=function(L){
    },
    up(x,y){
     if(!drag)return;
-    if(!drag.moved){
+    if(drag.isCar&&drag.moved&&x-drag.x>22&&Math.abs(x-drag.x)>Math.abs(y-drag.y))launch();
+    else if(!drag.moved){
      if(drag.isCar)launch();else if(fixedHeight)adjust(x,y);else select((choice+1)%3)
     }
     drag=null
@@ -301,6 +303,7 @@ island[8]=function(L){
     choices.push([hold?'看一看':'试一试',check,false,!!hold]);return choices
   },
   down(x,y){
+    if(Math.abs(x-320)<30&&y>=183&&y<=270){check();return}
     if(hold||finished||Math.abs(x-320)<19||Math.abs(x-320)>270||y<77||y>276)return;
     const i=x>320?1:0;
     if(!mobile(i)){say(L?'这次试着挪大熊。':'试着挪右边的小熊。');return}
@@ -439,6 +442,7 @@ island[9]=function(L){
   },
   down(x,y){
     if(mode==='won'||mode==='load')return;
+    if(mode==='fail'&&x>130&&x<510&&y>120){select(fold);return}
     if(y<205&&(x<144||x>496))drag={car:false,x,y,fold};
     else if(y>60&&x>133&&x<507)drag={car:true,x,y}
   },

@@ -1,0 +1,284 @@
+@font-face{font-family:ParkRound;src:url('/assets/science-games/park/round.woff2') format('woff2');font-weight:400 950;font-display:swap}
+.science-park{--ink:#153b57;--blue:#147cce;--paper:#fffaf0;--soft:#62788b;--round:ParkRound,'Microsoft YaHei',sans-serif;--max:1232px}
+.science-park *{box-sizing:border-box}
+.science-park [hidden]{display:none!important}
+.science-park{margin:0;font:16px/1.5 'Microsoft YaHei UI','PingFang SC',sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+.science-park, .science-park button, .science-park a{-webkit-tap-highlight-color:transparent}
+.science-park a, .science-park button{touch-action:manipulation;color:inherit;text-decoration:none}
+.science-park button{font:inherit;padding:0;background:none;border:0;cursor:pointer;user-select:none}
+.science-park button:focus-visible, .science-park a:focus-visible{outline:3px solid #eb7624;outline-offset:4px}
+.science-park button i, .science-park a i{display:inline-grid;place-items:center}
+.science-park svg, .science-park img{display:block}.science-park svg{width:1.3em;height:1.3em;flex:none}
+.science-park h1, .science-park h2, .science-park p{margin:0}.science-park em, .science-park i{font-style:normal}
+.science-park .wrap{width:min(89%,var(--max));margin-inline:auto}
+.science-park .sr{position:absolute;width:1px;height:1px;clip-path:inset(100%);overflow:hidden;white-space:nowrap}
+.science-park .press{transition:transform .2s,background-color .2s,box-shadow .2s}
+.science-park .press:active{transform:translateY(3px) scale(.97)!important}
+.science-park .mast{position:relative;z-index:10;background:#fffefa;box-shadow:0 2px 0 #22738a0c}
+.science-park .bar, .science-park .brand, .science-park nav, .science-park nav a, .science-park .more, .science-park .press, .science-park .toolrow, .science-park .cats, .science-park .caption{display:flex;align-items:center}
+.science-park .bar{height:76px;justify-content:space-between;position:relative}
+.science-park .brand{gap:10px;font:29px/1 var(--round);letter-spacing:-1px;color:#104f80;white-space:nowrap}
+.science-park .brand img{width:43px;height:44px;object-fit:contain}
+.science-park .brand em{color:#ed7719}
+.science-park nav{height:100%;gap:clamp(23px,3vw,54px);margin:0 auto}
+.science-park nav a{position:relative;font:17px/1.2 var(--round);color:#36546b;height:100%;gap:8px}
+.science-park nav svg{width:26px;height:26px;transition:transform .36s cubic-bezier(.2,1.65,.37,1)}
+.science-park nav a[aria-current], .science-park nav a:hover{color:#147cca}
+.science-park nav a:hover svg{transform:translateY(-3px) rotate(-9deg) scale(1.09)}
+.science-park nav a[aria-current]::after{content:"";position:absolute;height:6px;left:8px;right:4px;background:#2896e3;bottom:0;border-radius:6px 6px 0 0}
+.science-park .more{gap:12px}
+.science-park .more a, .science-park .more button{height:42px;justify-content:center;gap:7px;border-radius:30px;font:15px var(--round);background:#f1f8fd;border:1.5px solid #d9e9f4;color:#2c668d}
+.science-park .more a{padding:0 17px}.science-park .more button{width:42px}
+.science-park .more .press:hover{background-color:#e1f2fc;transform:translateY(-2px)}
+.science-park #motion svg{width:22px;height:22px}
+.science-park .sky{height:clamp(298px,24.3vw,396px);overflow:hidden;isolation:isolate;position:relative;background:#92dcf5}
+.science-park .view{position:absolute;inset:0;background-position:50% 94%;background-size:100% clamp(100%,28.5vw,522px);background-repeat:no-repeat;z-index:-3}
+.science-park .skyIn{position:relative;height:100%}
+.science-park .txt{position:absolute;top:46%;left:5.8%;transform:translateY(-50%);z-index:2}
+.science-park h1{position:relative;font:clamp(51px,4.85vw,69px)/1.28 var(--round);letter-spacing:0;color:#154e87;filter:drop-shadow(0 4px 0 #2481af55);white-space:nowrap;isolation:isolate;margin:0 0 12px}
+.science-park .word{display:inline-block;position:relative;transform:rotate(-2deg);paint-order:stroke fill;-webkit-text-stroke:.15em #fffef1}
+.science-park .word:last-of-type{margin-left:-.4em;transform:rotate(-2deg) translateY(-.015em)}
+.science-park .word em{color:#f66f23}.science-park .word .exc{display:inline-block;transform:rotate(8deg);margin-left:.02em}
+.science-park .rays{position:absolute;top:-.15em;left:-.56em;width:.62em;height:.62em;fill:none;stroke:#ffdc38;stroke-width:8;stroke-linecap:round;filter:drop-shadow(0 2px 0 #eda01b)}
+.science-park .txt p{font-size:clamp(15px,1.25vw,20px);font-weight:650;letter-spacing:.65px;color:#21506d;padding-left:4px}
+.science-park .txt b{font:1.16em var(--round)}
+.science-park .roll{margin:clamp(19px,1.55vw,26px) 0 0 3px;height:56px;gap:10px;padding:0 19px;background:linear-gradient(#ff9542,#f66820);color:white;font:20px var(--round);border-radius:21px;box-shadow:inset 0 3px #ffba60,inset 0 -2px #f46b19,0 5px #c74417,0 8px 0 2px #9637081f;position:relative;overflow:hidden;text-shadow:0 1.5px #c7541c}
+.science-park .roll:after{content:"";position:absolute;inset:-5% auto -5% -35%;width:14%;background:#fff6;transform:skew(-24deg);animation:park-shine 6s ease-in-out 1.7s infinite}
+.science-park .roll i:first-child svg{width:31px;height:31px}.science-park .roll i:last-child svg{width:18px}
+.science-park .roll:hover{transform:translateY(-2px);background:#ff812a}
+.science-park .roll:hover i:first-child{animation:park-spin .5s cubic-bezier(.2,1,.5,1)}
+.science-park #plane{position:absolute;height:84%;width:38%;right:13%;top:5.3%;background:transparent;cursor:pointer;z-index:1;transform-origin:44% 56%}
+.science-park .floating{width:100%;height:100%;display:block;animation:park-soar 5.2s ease-in-out infinite}
+.science-park #hero{height:100%;width:100%;object-fit:contain;filter:drop-shadow(0 10px 4px #114a7630);transform:translate(var(--x,0px),var(--y,0px));transition:transform .7s ease-out;pointer-events:none}
+.science-park .swell{position:absolute;width:100%;height:clamp(24px,2.55vw,45px);left:0;bottom:-1px;fill:var(--paper);z-index:3}
+.science-park .flightpath{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fffff7;stroke-width:3;stroke-linecap:round;stroke-dasharray:7 11;opacity:.83;animation:park-trail 8s linear infinite}
+.science-park .spark{position:absolute;animation:park-twinkle 3s ease-in-out infinite;transform:rotate(var(--angle));filter:drop-shadow(0 2px 1px #45739f36)}
+.science-park .spark b{display:block;width:100%;aspect-ratio:1;background:white;clip-path:polygon(50% 0%,64% 35%,100% 50%,64% 64%,50% 100%,36% 64%,0% 50%,36% 36%)}
+.science-park .spark svg, .science-park .particle svg{width:100%;height:100%}
+.science-park #decor{position:absolute;inset:0;pointer-events:none}
+.science-park .collection{padding-top:20px}
+.science-park .toolrow{justify-content:space-between;gap:12px;margin:0 0 21px;font:17px/1 var(--round)}
+.science-park .cats{gap:12px}
+.science-park .cat, .science-park #saved{white-space:nowrap;align-items:center;justify-content:center;gap:8px;border-radius:27px;height:46px;padding:0 19px;background:#fff;font:inherit;box-shadow:0 3px 0 #e9e3d3, inset 0 0 0 1.5px #ede8d8}
+.science-park .cat svg, .science-park #saved svg{width:24px;height:24px}
+.science-park .cat[aria-pressed=true]{color:white;background:#117dce;box-shadow:0 3.5px 0 #0a62ac,inset 0 2px #4ab1f5}
+.science-park .cat[aria-pressed=true]:not(:first-child) svg{filter:drop-shadow(0 0 1.5px white)}
+.science-park #saved{color:#8e484c;gap:7px;flex-shrink:0}
+.science-park #saved svg{--fill:1;color:#fa7175;width:21px;height:21px}
+.science-park #saved[aria-pressed=true]{background:#e95466;box-shadow:0 3.5px 0 #b7334c,inset 0 2px #ff98a0;color:white}
+.science-park #saved[aria-pressed=true] svg{color:white}
+.science-park #num:empty{display:none}
+.science-park #num{font-size:.84em;line-height:1.2}
+.science-park .cat:hover, .science-park #saved:hover{transform:translateY(-2px)}
+.science-park .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 22px}
+.science-park .card{min-width:0;background:white;position:relative;border-radius:25px;box-shadow:0 0 0 1.5px #e6e0ce,0 5px 0 #e4ddca,0 9px 17px #492f040a;transition:transform .26s cubic-bezier(.18,.9,.25,1.25),box-shadow .28s;isolation:isolate}
+.science-park .launch{display:block;border-radius:inherit;padding:6px 6px 0;height:100%;position:relative;outline-offset:5px}
+.science-park .art{aspect-ratio:1.65;overflow:hidden;position:relative;border-radius:20px 20px 12px 12px;isolation:isolate;background:#e9efef}
+.science-park .scenery{position:absolute;inset:-2%;background-size:100% 100%;background-repeat:no-repeat;transform:translate(calc(-.5 * var(--tx,0px)),calc(-.5 * var(--ty,0px)));transition:transform .4s ease-out}
+.science-park .model{position:absolute;inset:8% 11% 5%;filter:drop-shadow(0 6px 3px #4c371d26);transform:translate(var(--tx,0px),var(--ty,0px)) rotate(var(--turn,0deg));transition:transform .3s ease-out;pointer-events:none}
+.science-park .model img{width:100%;height:100%;object-fit:contain;transition:transform .48s cubic-bezier(.2,1.55,.32,1)}
+.science-park .card[data-slug="leaf"] .model, .science-park .card[data-slug="balance"] .model{inset:13% 9% 3%}
+.science-park .card[data-slug="bridge"] .model{inset:-3% 11% 2%}
+.science-park .card[data-slug="wind"] .model, .science-park .card[data-slug="bee"] .model{animation:park-drift 5s ease-in-out infinite}
+.science-park .card[data-slug="water"] .model{animation:park-tide 4s ease-in-out infinite}
+.science-park .caption{padding:14px 11px 17px;justify-content:space-between;gap:6px;min-height:81px}
+.science-park .caption h2{font:clamp(19px,1.53vw,23px)/1.3 var(--round);letter-spacing:-.04em}
+.science-park .caption p{color:#64788a;font-size:clamp(12px,.98vw,14px);margin-top:4px;line-height:1.5}
+.science-park .start{display:grid;place-items:center;border-radius:50%;background:var(--paint);width:41px;aspect-ratio:1;flex:none;color:white;box-shadow:inset 0 2px 1px #ffffff5e,0 3px 0 color-mix(in srgb,var(--paint) 76%,#233249);margin:0 1px 3px 0;transition:transform .3s cubic-bezier(.22,1.65,.45,1)}
+.science-park .start svg{width:20px;height:20px;margin-left:1px}
+.science-park .like{display:grid;place-items:center;position:absolute;z-index:2;right:16px;top:15px;background:#fffffff2;color:#8295a6;border-radius:100%;width:34px;height:34px;box-shadow:0 2px 5px #5d39251c;transition:transform .2s,color .25s}
+.science-park .like:before{content:"";position:absolute;inset:-5px}.science-park .like svg{width:21px;height:21px}
+.science-park .like[aria-pressed=true]{color:#fa5a70;--fill:1}.science-park .like:active{transform:scale(.84)}
+.science-park .shimmer{position:absolute;inset:0;pointer-events:none;z-index:2}
+.science-park .shimmer b{position:absolute;left:14%;top:30%;width:13px;aspect-ratio:1;background:white;clip-path:polygon(50% 0,64% 36%,100% 50%,64% 63%,50% 100%,36% 63%,0 50%,36% 36%);animation:park-wink 5s ease infinite;opacity:0}
+.science-park .shimmer b:nth-child(2){left:81%;top:62%;width:11px;animation-delay:-1.25s}
+.science-park .shimmer b:nth-child(3){left:26%;top:16%;width:8px;animation-delay:-.6s}
+.science-park .card:nth-child(2n) .shimmer b{animation-delay:-2.8s}.science-park .card:nth-child(3n) .shimmer b{animation-delay:-3.45s}
+@media(hover:hover){
+ .science-park .card:hover, .science-park .card:focus-within{transform:translateY(-6px);box-shadow:0 0 0 2px color-mix(in srgb,var(--paint) 46%,white),0 5px 0 color-mix(in srgb,var(--paint) 36%,white),0 14px 24px #2732231f}
+ .science-park .card:hover img, .science-park .card:focus-within img{transform:translateY(-1%) scale(1.055)}
+ .science-park .card:hover .start{transform:scale(1.08)}
+ .science-park .like:hover{transform:scale(1.16);color:#fa5a70}
+ .science-park .card:hover .shimmer b{animation-duration:1.7s}
+}
+.science-park .card.held, .science-park .launch:active .start{transform:scale(.97)}
+.science-park .parkFoot{display:flex;align-items:center;justify-content:center;gap:12px;font:16px var(--round);color:#97876a;padding:55px 0}
+.science-park .parkFoot span{height:1px;width:69px;background:#e4dbc6}.science-park .parkFoot i{width:15px}
+.science-park .parkFoot svg{width:100%}
+
+.science-park dialog{inset:0;margin:auto;padding:0;border:0;border-radius:34px;width:min(410px,90vw);color:var(--ink);background:#fff9ee;box-shadow:0 7px 0 #f3d5a8,0 22px 80px #06273a4d;overflow:visible;max-height:none}
+.science-park dialog[open]{animation:park-pop .32s cubic-bezier(.15,1.25,.38,1)}
+.science-park dialog::backdrop{background:#102d47a6;backdrop-filter:blur(5px)}
+html:has(.science-park dialog[open]){overflow:hidden}
+.science-park .surprise{padding:27px;text-align:center;border:6px solid white;border-radius:inherit}
+.science-park .lucklabel{font:22px var(--round);color:#e8661b;margin-bottom:20px}
+.science-park .luckybox{aspect-ratio:1.75;position:relative;border-radius:19px;background-size:cover;background-position:center}
+.science-park .luckybox .model{inset:4% 10%}
+.science-park .close{position:absolute;top:15px;right:15px;width:38px;height:38px;border-radius:50%;background:white;justify-content:center;color:#50677a}
+.science-park #chosen{margin:21px 0 5px;font:28px var(--round)}
+.science-park .ask{font-size:16px}
+.science-park .decision{display:flex;gap:12px;justify-content:center;margin-top:23px}
+.science-park .decision .press, .science-park #all{height:48px;flex:auto;justify-content:center;gap:6px;font:18px var(--round);border-radius:16px;color:white;background:#1686d3;box-shadow:0 4px 0 #145aa1}
+.science-park #again{background:#edf4f6;color:#31566f;box-shadow:0 4px #c3d6da}
+.science-park .decision svg{width:19px}
+.science-park #launch{background:#fc7725;box-shadow:0 4px #ce4b14}
+.science-park #empty{text-align:center;padding:60px 0;min-height:340px}
+.science-park #empty i{font-size:40px;--fill:1;color:#ff8091}
+.science-park #empty h2{font:27px var(--round);margin-top:12px}
+.science-park #empty p{margin:10px 0 22px;color:var(--soft);font-size:15px}
+.science-park #all{padding:0 22px;margin:auto}
+.science-park #toast{position:fixed;z-index:18;pointer-events:none;bottom:4vh;left:50%;transform:translate(-50%,20px);background:#123a51f5;color:white;padding:11px 21px;font-size:15px;white-space:nowrap;opacity:0;border-radius:23px;transition:opacity .24s,transform .24s}
+.science-park #toast.on{opacity:1;transform:translate(-50%,0)}
+.science-park .particle{position:fixed;z-index:50;width:20px;height:20px;pointer-events:none}
+.science-park .particle.dot{width:8px;height:12px;border-radius:4px}
+@keyframes park-pop{from{transform:translateY(22px) scale(.87);opacity:.2}}
+@keyframes park-soar{0%,100%{transform:translateY(2px) rotate(-1deg)}49%{transform:translateY(-7px) rotate(1deg)}}
+@keyframes park-twinkle{0%,100%{transform:rotate(var(--angle)) scale(.8)}50%{transform:rotate(calc(var(--angle) + 14deg)) scale(1.14)}}
+@keyframes park-trail{to{stroke-dashoffset:144}}
+@keyframes park-shine{0%,69%{left:-33%}90%,100%{left:129%}}
+@keyframes park-wink{0%,64%,99%,100%{opacity:0;transform:scale(.1)}79%{opacity:.95;transform:scale(1.1)}}
+@keyframes park-spin{to{transform:rotate(360deg)}}
+@keyframes park-drift{0%,100%{translate:0 1px}50%{translate:0 -4px}}
+@keyframes park-tide{0%,100%{translate:0 0}50%{translate:2px -2px}}
+@media(min-width:1081px){
+ .science-park .full .card:nth-last-child(-n+2){grid-column:span 2}
+ .science-park .full .card:nth-last-child(-n+2) .art{aspect-ratio:3.4}
+ .science-park .full .card:nth-last-child(-n+2) .scenery{background-size:cover;background-position:50% 70%}
+}
+@media(max-width:1180px){
+ .science-park .wrap{width:92%}.science-park .brand{font-size:25px}.science-park .brand img{width:38px;height:39px}
+ .science-park nav{gap:25px}.science-park nav a{font-size:16px;gap:6px}
+ .science-park .toolrow{font-size:16px}.science-park .cat, .science-park #saved{padding:0 15px}.science-park .cats{gap:9px}
+ .science-park .sky{height:280px}.science-park .txt{left:5%}.science-park .roll{font-size:18px;height:50px}
+ .science-park .tiles{gap:21px 18px}.science-park .caption{padding:12px 8px 15px}.science-park .start{width:35px}
+}
+@media(max-width:1080px){
+ .science-park .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .science-park .bar{height:68px}.science-park .home span{display:none}.science-park .more a{width:42px;padding:0}.science-park .more{gap:9px}
+ .science-park .cat, .science-park #saved{padding:0 12px;gap:6px;height:43px;font-size:15px}.science-park .cat svg{width:21px;height:21px}
+ .science-park h1{font-size:4.95vw}.science-park .txt{left:6%}.science-park .sky{height:27.8vw}
+ .science-park .txt p{font-size:14px}.science-park #plane{right:12%;width:37%}.science-park .roll{height:46px;margin-top:15px}
+ .science-park .caption h2{font-size:21px}.science-park .caption p{font-size:13px}
+}
+@media(max-width:920px){
+ .science-park .brand{font-size:23px}.science-park .brand img{width:33px;height:35px}.science-park .brand{gap:6px}.science-park nav{gap:18px}
+ .science-park nav a{font-size:15px;gap:4px}.science-park nav svg{width:22px;height:22px}.science-park .more .press{width:37px;height:37px}
+ .science-park .view{background-size:100% 100%}
+ .science-park .sky{height:262px}.science-park .txt{left:5%}.science-park h1{font-size:5.1vw;margin-bottom:8px}
+ .science-park .txt p{letter-spacing:0;font-size:13px}.science-park .roll{height:43px;font-size:16px;border-radius:17px;gap:7px;padding:0 14px}
+ .science-park .roll i:first-child svg{width:25px;height:25px}
+ .science-park .toolrow{gap:8px}.science-park .cats{gap:6px}.science-park .cat, .science-park #saved{font-size:14px;gap:4px;padding:0 11px}
+ .science-park .tiles{gap:19px 14px}.science-park .start{width:32px}.science-park .start svg{width:16px;height:16px}
+ .science-park .caption p{font-size:12px}.science-park .caption h2{font-size:18px}.science-park .art{aspect-ratio:1.48}.science-park .like{width:30px;height:30px;top:12px;right:12px}
+ .science-park .card{border-radius:21px}.science-park .art{border-radius:16px 16px 10px 10px}.science-park .caption{min-height:73px}
+ .science-park .spark{scale:.72}.science-park .spark:nth-child(4){display:none}
+}
+@media(max-width:780px){
+ .science-park .wrap{width:93%}.science-park .bar{height:62px}
+ .science-park nav{position:fixed;left:0;right:0;bottom:0;justify-content:space-evenly;height:calc(65px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fffefa;border-top:1px solid #ebe4d3;gap:0;box-shadow:0 -4px 20px #4b45150c}
+ .science-park nav a{flex:1;justify-content:center;flex-direction:column;align-items:center;gap:3px;font:14px var(--round)}
+ .science-park nav svg{width:26px;height:26px}.science-park nav a[aria-current]::after{bottom:auto;top:0;border-radius:0 0 7px 7px;left:31%;right:31%;height:4px}
+ .science-park .more .home{width:auto;padding:0 13px;font-size:14px}.science-park .more .home span{display:inline}
+ .science-park .toolrow{margin:0 -3.75% 12px;gap:0;align-items:center}.science-park .scrolltabs{overflow-x:auto;padding:6px 12px 10px 3.5vw;scrollbar-width:none}.science-park .scrolltabs::-webkit-scrollbar{display:none}
+ .science-park .cats{width:max-content;gap:9px}.science-park .cat, .science-park #saved{padding:0 14px;font-size:15px;height:41px;gap:6px}
+ .science-park #saved{margin:-4px 3.5vw 0 0;box-shadow:0 3px 0 #eddccf,inset 0 0 0 1.5px #f5dbd2,-10px 0 12px var(--paper)}
+ .science-park .collection{padding-top:7px}
+ .science-park .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 15px}
+ .science-park .txt{left:4%}.science-park .sky{height:231px}.science-park .view{background-size:110% 100%;background-position:46% bottom}
+ .science-park .txt p{font-size:12px}.science-park h1{font-size:5.4vw}.science-park .art{aspect-ratio:1.68}
+ .science-park .caption h2{font-size:21px}.science-park .caption p{font-size:13px}.science-park .caption{padding:12px 12px 16px}
+ .science-park .start{width:37px}.science-park #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+ .science-park .parkFoot{padding:35px 0 calc(105px + env(safe-area-inset-bottom))}
+}
+@media(max-width:600px){
+ .science-park .wrap{width:92%}.science-park .brand{font-size:22px;letter-spacing:-.6px}.science-park .brand img{width:32px;height:33px}
+ .science-park .more .press{width:36px;height:36px}.science-park .more .home{padding:0}.science-park .more .home span{display:none}
+ .science-park .sky{height:clamp(224px,54vw,265px)}.science-park .view{background-size:auto 100%;background-position:35% center}.science-park .swell{width:167%;height:21px}
+ .science-park .skyIn{width:100%}.science-park .txt{left:6%;top:46.5%}
+ .science-park h1{font-size:clamp(26px,7.8vw,41px);line-height:1.19;margin-bottom:0}
+ .science-park .word{display:block;width:max-content;transform:rotate(-3deg);-webkit-text-stroke:.135em #fffef1}
+ .science-park .word:last-of-type{margin:4px 0 0;transform:rotate(-3deg)}
+ .science-park .txt p{display:none}.science-park .rays{left:2.7em;top:-.1em;transform:rotate(80deg)}
+ .science-park .roll{margin:18px 0 0;font-size:15px;height:40px;gap:6px;padding:0 12px;border-radius:15px;box-shadow:inset 0 2px #ffb35b,0 4px #c74a19,0 6px #ab621c33}
+ .science-park .roll i:first-child svg{width:22px;height:22px}.science-park .roll i:last-child svg{width:14px;height:14px}
+ .science-park #plane{right:0;top:4%;height:82%;width:51%}
+ .science-park .flightpath{width:168%;left:-33%;stroke-width:4px;stroke-dasharray:10 14}
+ .science-park .spark{scale:.56}.science-park .spark:nth-child(4), .science-park .spark:nth-child(6){display:none}
+ .science-park .spark:nth-child(2){top:77%!important}.science-park .spark:nth-child(5){top:10%!important}.science-park .spark:nth-child(7){left:93%!important}
+ .science-park .toolrow{margin:0 -4.3% 8px}.science-park .scrolltabs{padding-left:4vw;padding-right:14px}.science-park .cat, .science-park #saved{height:38px;font-size:14px;padding:0 12px;gap:5px}
+ .science-park .cats{gap:8px}.science-park .cat svg, .science-park #saved svg{width:20px;height:20px}
+ .science-park #saved{margin-right:4vw;padding:0 10px}.science-park #saved span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .science-park .tiles{gap:16px 11px}.science-park .launch{padding:4px 4px 0}.science-park .card{border-radius:17px}
+ .science-park .art{aspect-ratio:1.36;border-radius:14px 14px 9px 9px}
+ .science-park .like{width:28px;height:28px;top:9px;right:9px}.science-park .like svg{width:18px;height:18px}
+ .science-park .model{inset:15% 6% 6%}.science-park .card[data-slug="bridge"] .model{inset:3% 6% 5%}
+ .science-park .card[data-slug="leaf"] .model, .science-park .card[data-slug="balance"] .model{inset:16% 5% 3%}
+ .science-park .caption{min-height:54px;padding:10px 6px 12px;gap:2px}
+ .science-park .caption h2{font-size:clamp(15px,4vw,20px);letter-spacing:-.04em;white-space:nowrap}
+ .science-park .caption p{display:none}.science-park .caption .start{width:clamp(26px,7.2vw,35px);margin:0 0 2px}
+ .science-park .start svg{width:55%;height:55%}.science-park .parkFoot{font-size:14px}
+ .science-park .surprise{padding:22px 16px}.science-park .decision{gap:9px}.science-park .decision .press{font-size:16px}
+}
+@media(max-width:370px){
+ .science-park .caption{padding-inline:4px}.science-park .caption h2{font-size:4.05vw}
+ .science-park .brand{font-size:20px}.science-park .more{gap:7px}
+ .science-park .txt{left:5%}.science-park .roll{font-size:14px;padding:0 9px}
+}
+@media(max-height:470px) and (orientation:landscape){
+ .science-park dialog{max-height:94dvh;overflow:auto}.science-park .luckybox{max-height:104px;margin:auto}.science-park .surprise{padding:10px 14px 17px}
+ .science-park .lucklabel{font-size:18px;margin:5px 0}.science-park .decision{margin-top:10px}.science-park #chosen{font-size:20px;margin:8px 0 0}
+ .science-park .ask{font-size:14px}.science-park .decision .press{height:39px}
+}
+.science-park .txt h1{animation:park-headline .59s cubic-bezier(.23,1.46,.38,1) both}
+@keyframes park-headline{0%{opacity:0;transform:translateY(10px) rotate(-3deg) scale(.95)}100%{opacity:1;transform:none}}
+.science-park .skybubble{position:absolute;border-radius:50%;border:1px solid #ffffffe6;background:radial-gradient(circle at 30% 22%,#fff 0% 6%,transparent 14%),radial-gradient(ellipse at 53% 40%,transparent 47%,#fffcfe78 67%,#c2d6ff99 75%,transparent 76%);box-shadow: inset 2px -3px 3px #e4ffdc5c;bottom:1%;opacity:0;animation:park-rise 9s ease-in infinite;pointer-events:none}
+@keyframes park-rise{0%{opacity:0;transform:translate(0,0) scale(.63)}19%,68%{opacity:.86}90%,100%{opacity:0;transform:translate(26px,-270px) scale(1.16)}}
+.science-park .artdot{pointer-events:none;position:absolute;z-index:2;width:16px;opacity:.98;filter:drop-shadow(0 2px 2px #25433b18)}
+.science-park .artdot svg{width:100%;height:auto}
+.science-park .artdot.bub{border-radius:50%;aspect-ratio:1;background:radial-gradient(circle at 30% 22%,white 0 7%,transparent 10%),radial-gradient(circle,#ffffff20 50%,#fff9 69%);border:1px solid white}
+@media (max-width:780px){
+ .science-park .toolrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 9px;margin:8px 0 17px}
+ .science-park .scrolltabs, .science-park .cats{display:contents}
+ .science-park .cat, .science-park #saved{height:41px;gap:6px;padding:0 5px;min-width:0;margin:0;font-size:15px}
+ .science-park #saved span{position:static;clip-path:none;width:auto;height:auto}
+ .science-park #saved{box-shadow:0 3px 0 #e9e3d3,inset 0 0 0 1.5px #f5dbd2}
+ .science-park #num{display:none}
+ .science-park .sky .skybubble{display:none}
+}
+@media (max-width:600px){
+ .science-park .cat, .science-park #saved{height:38px;font-size:14px}
+ .science-park .toolrow{gap:10px 8px;margin:6px 0 17px}
+ .science-park .rays{left:2.15em}
+ .science-park #plane{width:52.5%}
+}
+@media (max-width:370px){.science-park .cat, .science-park #saved{font-size:13px;gap:4px}.science-park .cat svg, .science-park #saved svg{width:17px;height:17px}}
+.science-park.still *, .science-park.still *::before, .science-park.still *::after{transition:none!important;animation:none!important}
+.science-park.still .particle, .science-park.still .artdot{display:none}
+.science-park.still #hero, .science-park.still .model, .science-park.still .scenery, .science-park.still .card:hover, .science-park.still .card:hover img{transform:none}
+
+.science-park .view { background-image:url('/assets/science-games/park/bg.webp'); }
+.science-park .record { position:absolute; top:16px; left:16px; padding:4px 9px; background:#fffef4f5; color:#255675; border-radius:18px; font-size:12px; font-weight:700; box-shadow:0 1px 4px #25433b22; }
+.science-park .luckybox .art { width:100%; height:100%; border-radius:inherit; }
+.science-park .luckybox { animation:park-pop .36s ease-out; }
+.science-park .card { scroll-margin:95px; animation:park-arrive .35s ease-out backwards; animation-delay:calc(min(var(--order),6) * 30ms); }
+.science-park .sprinkles { pointer-events:none; position:absolute;inset:0; }
+.science-park .sprinkles i { position:absolute;opacity:0;width:16px;left:12%;bottom:28%; }
+.science-park .sprinkles i:nth-child(2){ left:80%;bottom:16%;animation-delay:.12s; }
+.science-park .sprinkles i:nth-child(3){ left:21%;bottom:9%;animation-delay:.16s; }
+.science-park .sprinkles i:nth-child(4){ left:75%;bottom:26%;animation-delay:.28s; }
+.science-park .sprinkles b {display:block;border-radius:50%;width:16px;height:16px;background:#ffffff45;border:2px solid white;}
+.science-park .card:hover .sprinkles i {animation-name:park-sprinkle;animation-duration:1s;}
+@keyframes park-sprinkle {0%{opacity:0;transform:scale(.2)}30%,65%{opacity:.94}100%{opacity:0;transform:translate(8px,-80px) rotate(105deg)}}
+@keyframes park-arrive {from{opacity:.35;translate:0 13px}to{opacity:1;translate:0 0}}
+@media (max-width:780px){
+  .science-park .record{font-size:10px;top:10px;left:10px;padding:3px 6px}
+  body:has(.science-park) .site-footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+
+
+@media (max-width: 1050px) {
+  body:has(.science-park) aside[aria-label="网站反馈"] { position:static;align-self:center;margin:8px auto 18px; }
+}
+@media (max-width:780px) {
+  body:has(.science-park) aside[aria-label="网站反馈"] {margin-bottom:calc(82px + env(safe-area-inset-bottom));}
+}

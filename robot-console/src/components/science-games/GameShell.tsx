@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import workshopGames from "../../../public/assets/science-games/workshop/games.json";
+import { parkGames } from "./park-catalog";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, Atom, BookOpen, Compass, Sprout, Trophy } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
@@ -19,10 +19,15 @@ function Content({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { ready, storageError, profile, account } = useGameProgress();
   const playing = pathname.startsWith("/games/play/");
-  const workshop = playing ? workshopGames.find(({ id }) => pathname === `/games/play/${id}`) : undefined;
-  // A native navigation discards the previous card fragment cached by the client router.
-  const BackLink = workshop ? "a" : Link;
-  const back = workshop ? `/games#workshop-${workshop.id}` : playing ? "/games" : "/";
+  const game = playing ? parkGames.find(({ id }) => pathname === `/games/play/${id}`) : undefined;
+  // A native navigation discards stale fragments left over from other games.
+  const BackLink = game ? "a" : Link;
+  const back = game ? `/games#${game.collection}-${game.id}` : playing ? "/games" : "/";
+  if (pathname === "/games") return <>
+    {storageError && <p className={styles.storageNotice} role="status">浏览器暂时无法缓存待保存记录，请保持联网。</p>}
+    {ready && <GameSyncNotice />}
+    {children}
+  </>;
   return <div className={styles.app} data-playing={playing}>
     <header className={styles.header}>
       <div className={styles.headerInner}>

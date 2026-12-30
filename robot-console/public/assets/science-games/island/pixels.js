@@ -31,6 +31,7 @@ function glint(x,y,s,col='#fffdaa'){
  box(x-1,y-s,2,s*2+1,col);box(x-s,y-1,2*s+1,2,col);box(x-2,y-2,4,4,col);box(x,y-1,1,3,'#fff')
 }
 const icons={
+ help:['....xxxxxxx....','...xxxxxxxxx...','..xxx.....xxx..','..xxx.....xxx..','.........xxxx..','........xxxx...','......xxxxx....','......xxx......','......xxx......','...............','......xxx......','......xxx......','...............'],
  book:['......xx.......','..xxxx..xxxxx..','.xx..xxx...xxx.','.x....x.....xx.','.x....x..xx.xx.','.x.xx.x.....xx.','.x....x..xx.xx.','.x.xx.x.....xx.','.x....x.....xx.','.x....x.....xx.','.xxxx.x.xxxxxx.','....xxxxxx.....','......xx.......'],
  retry:['.....xxxxx.....','...xxxxxxxxx...','..xxx.....xxx..','.xxx.......xxx.','.xx.........xx.','xxx.........xx.','xx..........xx.','xxx......xxxxxx','.xx.......xxxx.','.xxx.......xx..','..xxx..........','...xxxxxxxx....','.....xxxxx.....'],
  full:['xxxxxx...xxxxxx','xxxxxx...xxxxxx','xx...........xx','xx...........xx','xx...........xx','...............','...............','...............','xx...........xx','xx...........xx','xx...........xx','xxxxxx...xxxxxx','xxxxxx...xxxxxx'],
@@ -135,12 +136,12 @@ function headerUI(){
  flower(11,30,1.05)
  });
  for(let b of hot){
- if(!['book','retry','sound','full'].includes(b.id))continue;
+ if(!['book','retry','sound','full','help'].includes(b.id))continue;
  let down=b.id===pressed, hover=b.id===over;
  local(b.x,b.y+(down?3:hover?-1:0),b.w/38,()=>{
  tag(0,3,38,37,9,'#573d2c55');tag(0,0,38,38,9,'#63382a');tag(2,2,34,34,7,'#ba6632');tag(2,2,34,31,7,'#efae52');tag(3,2,32,29,6,'#fffcda');tag(4,5,30,26,5,hover?'#fff3b7':'#ffe6a6');box(9,5,19,1,'#fff6c8');
  let k=b.id==='sound'&&!hasSound?'muted':b.id==='full'&&document.fullscreenElement?'exit':b.id;
- icon(k,19,17,1.35,'#713d29')
+ icon(k,19,17,k==='help'?1.65:1.35,k==='help'?'#147465':'#713d29')
  })
  }
 }
@@ -174,8 +175,10 @@ function panel(){
  })
 }
 function hint(y){
- let s=isNarrow?Math.min(2.08,553/(help.length*14+85)):Math.min(1,253/(help.length*14+85));
- local(isNarrow?320:320,y,s,()=>{
+ // 详细目标收在问号，竖屏保留蓝鸟，横屏在操作后显示反馈。
+ if(!isNarrow&&state==='aim'&&help===opening)return;
+ let s=isNarrow?Math.min(2.08,553/(help.length*14+85)):Math.min(1,218/(help.length*14+85));
+ local(isNarrow?320:293,y,s,()=>{
  let w=help.length*14+27,x=-w/2+16;
  tag(x-1,2,w+2,31,7,'#25526155');tag(x,0,w,31,7,'#584130');tag(x+1,1,w-2,29,6,'#fffef1');tag(x+2,25,w-4,4,1,'#ffe5aa');
  for(let i=0;i<8;i++){box(x-6+i,12-i/2,1,3+i,'#584130');if(i>1)box(x-6+i,13-i/2,2,1+i,'#fffef1')}
@@ -219,7 +222,7 @@ function landscape(t,still=false,extra=0){
  if(vertical){c.save();c.translate(7,249);c.scale(1.54,1.54);c.translate(0,-249)}
  shadows(52,248,31);
  sprite(1,53,210,76,80);
- if(state==='fly'&&!lowMotion)fanMotion(t);
+ if((state==='fly'||time-fanBurst<.6)&&!lowMotion)fanMotion(t);
  for(let j=0;j<3;j++){
  const a=(t*(.52+.25*power)+j*.39)%1;
  c.globalAlpha=Math.sin(pi*a)*.82;
@@ -237,6 +240,7 @@ function landscape(t,still=false,extra=0){
     c.globalAlpha=1
    }
  }
+ if(!still)windOverlay(vertical,sceneY(132));
  if(oldPos!==null&&state!=='won'){
   let last=oldPos;
   for(let j=1;j<=12;j++){let [x,y]=flight(j/13);box(141+(x-141)*(last-141)/([0,249,326,410][power]),sceneY(y)+8,2,2,'#ffffffbb')}

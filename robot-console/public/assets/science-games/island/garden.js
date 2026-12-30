@@ -104,7 +104,7 @@ island[2]=function(L){
  const pair=L===1,low=266,high=241;
  let jars=(pair?[218,422]:[320]).map((x,i)=>({x,Y:low,h:0,raised:false,plastic:i===1,seen:false,wet:0,hasTouch:false}));
  let long=false,observing=false,grip=null,done=false;
- const tip=()=>L===2?(long?(observing?234:212):(observing?204:180)):205;
+ const tip=()=>L===2&&grip?.moved?clamp(ir(grip.until),174,242):L===2?(long?(observing?234:212):(observing?204:180)):205;
  say(['向上拖杯子，碰到纸条！','把两个杯子都抬起来！','水面低，换条纸巾试试！'][L]);
  function lift(j,up){
    if(done||L===2)return;
@@ -133,6 +133,7 @@ island[2]=function(L){
     strip(x,tip(),wet,plastic,t);
     jarFront(x,Y,t);
     daisy(x,119,wet-1,t);
+    if(grip?.j===j&&L===2&&grip.moved)glint(x+10,tip(),4);
     if(pair)badge(plastic?'塑料带':'纸巾条',x,274);
     if(L!==2&&!j.raised&&grip?.j!==j&&!j.seen)handArrow(x+68,221,t);
     if(L===2&&!observing)handArrow(x+72,178,t,Math.PI);
@@ -150,11 +151,12 @@ island[2]=function(L){
   },
   down(x,y){
     const j=jars.find(o=>Math.abs(o.x-x)<87);
-    if(j&&y>77&&y<287)grip={j,y,initial:j.Y,moved:false}
+    if(j&&y>77&&y<287)grip={j,y,initial:j.Y,until:tip(),moved:false}
   },
   move(x,y){
    if(!grip)return;
    if(Math.abs(y-grip.y)>4)grip.moved=true;
+   if(grip.moved&&L===2){grip.until=y;observing=false;long=y>=209;grip.j.wet=0}
    if(grip.moved&&L!==2)grip.j.Y=clamp(grip.initial+y-grip.y,high,low)
   },
   up(x,y){
@@ -280,14 +282,36 @@ island[3]=function(L){
     }
     badge(['绿叶','黄叶','枯叶'][bg],320,270);
    }
+   // 停留时从当前画面取样，沿真实位置移动放大镜。拖出放大镜后松手不触发选择。
+   if(drag&&!drag.sliding&&t-drag.at>.34){
+    drag.zoom=true;
+    const sx=clamp(drag.sx,35,605),sy=clamp(drag.sy,80,265);
+    const rx=sx>435?sx-95:sx+95,ry=clamp(sy-24,98,217);
+    layer(()=>{
+      c.beginPath();c.arc(rx,ry,52,0,pi*2);c.clip();
+      c.drawImage(screenCanvas,2*sx-61,2*(sy+stageY)-61,122,122,rx-52,ry-52,104,104)
+    });
+    path([[rx+39,ry+39],[rx+58,ry+58]],'#5c3922',14);
+    path([[rx+39,ry+39],[rx+58,ry+58]],'#e99847',7);
+    for(let [r,width,color] of [[53,9,'#482826'],[53,5,'#fed05f'],[55,1,'#fff7d5']]){
+      c.beginPath();c.arc(rx,ry,r,0,pi*2);c.strokeStyle=color;c.lineWidth=width;c.stroke()
+    }
+    glint(rx-32,ry-43,3);
+   }
   },
   buttons(){
    if(group)return [...['左边','中间','右边'].map((s,i)=>[s,()=>find(i),slot===i]),['换背景',()=>change(1-bg)]];
    return [...(hide?['绿叶','黄叶','枯叶']:['绿叶','黄叶']).map((s,i)=>[s,()=>change(i),i===bg]),[hide?'藏好了':'找到了',()=>find(0)]]
   },
-  down(x,y){if(y>=79&&y<=287)drag={x,y}},
+  down(x,y){if(y>=79&&y<=287)drag={x,y,sx:x,sy:y,at:time,zoom:false}},
+  move(x,y){
+    if(!drag)return;
+    drag.sx=x;drag.sy=y;
+    if(!drag.zoom&&Math.hypot(x-drag.x,y-drag.y)>18)drag.sliding=true
+  },
   up(x,y){
     if(!drag)return;
+    if(drag.zoom){drag=null;return}
     let dx=x-drag.x,dy=y-drag.y;drag=null;
     if(Math.abs(dx)>22||Math.abs(dy)>25){change(hide?(bg+(dx<0?2:1))%3:1-bg);return}
     if(group){
@@ -304,6 +328,7 @@ island[10]=function(L){
  const positions=[[[147,208,0],[492,207,0]],[[116,212,0],[320,180,1],[526,212,0]],[[92,214,0],[245,168,1],[397,214,0],[550,168,1]]][L];
  const nodes=positions.map(([x,y,kind],i)=>({x,y,kind,i,done:false,other:false}));
  const radius=[66,59,51][L],names=['苹果花','南瓜花'];
+ let queued=null,launchPoint=null;
  let bee={x:L===1?214:316,y:112,dir:1},trip=null,source=null,history=[],drop=-1,flare=0,finished=false,drag=null,pathHint=null;
  const title=L===0?'先点一朵苹果花！':L===1?'把花粉送给另一朵苹果花！':'帮两种花传粉，每次送一种。';
  say(title);
@@ -337,7 +362,11 @@ island[10]=function(L){
    let {n,from,end,u}=trip,v=u*u*(3-2*u);
    bee.x=lerp(from.x,end.x,v);
    bee.y=Math.max(98,lerp(from.y,end.y,v)-Math.sin(pi*v)*49);
-   if(u===1){trip=null;land(n)}
+   if(u===1){
+     trip=null;land(n);
+     if(queued&&!finished&&source===n){const next=queued;queued=null;selectFlower(next)}
+     else queued=null
+   }
  }
  function drawPlant(n,t){
    const {x,y,kind,done,i}=n,s=radius;
@@ -404,7 +433,7 @@ island[10]=function(L){
   draw(t,dt){
    motion(dt);mote(t);
    history.forEach(([a,b])=>between(a,b,t));
-   if(drag)between(bee,drag,t,true);
+   if(drag)between(launchPoint||bee,drag,t,true);if(queued&&trip)between(trip.n,queued,t,true);
    for(let n of nodes)drawPlant(n,t);
    drawBee(t);
    if(L===0&&!trip&&!finished){let target=source===null?nodes[0]:nodes[1-source.i];handArrow(target.x,118,t,pi)}
@@ -416,10 +445,16 @@ island[10]=function(L){
    },false,Boolean(trip)]);
    return opts
   },
-  down(x,y){if(!trip)drag={x,y}},
+  down(x,y){if(!trip){launchPoint=pick(x,y);drag={x,y}}},
   move(x,y){if(drag){drag={x,y};pathHint=pick(x,y)?.i}},
-  up(x,y){if(!drag)return;drag=null;pathHint=null;let n=pick(x,y);if(n)selectFlower(n);else if(!trip)say('点一朵花，让蜜蜂飞过去！')},
-  cancel(){drag=null;pathHint=null}
+  up(x,y){
+    if(!drag)return;
+    const start=launchPoint,n=pick(x,y);launchPoint=null;drag=null;pathHint=null;
+    if(!source&&start&&n&&start!==n&&!start.done&&!n.done){
+     queued=n;selectFlower(start)
+    }else if(n)selectFlower(n);else if(!trip)say('点一朵花，让蜜蜂飞过去！')
+  },
+  cancel(){drag=null;pathHint=null;launchPoint=null}
  }
 };
 })();

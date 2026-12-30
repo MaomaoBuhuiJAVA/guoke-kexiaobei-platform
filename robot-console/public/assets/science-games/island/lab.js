@@ -41,6 +41,7 @@ island[5]=function(L){
  let coat=L===0?[0,0]:L===1?[0,1]:[1,1],goal=[1,0,1][L],run=0,busy=false,done=false,drag=-1,hoverX=0,hoverY=0;
  const titles=['给右盒穿外套，转动太阳！','外套换到左边，再试试！','让右盒的冰剩得更多！'];
  const centers=[193,447];
+ let scrub=null;
  say(titles[L]);
  function dress(n){
   if(done||busy)return;
@@ -122,11 +123,19 @@ island[5]=function(L){
  }
  return{
   buttons(){return [[L===2?'左加厚':'左穿套',()=>dress(0),coat[0]>coat[1],busy],[L===2?'右加厚':'右穿套',()=>dress(1),coat[1]>coat[0],busy],[busy?'时间快进':'转太阳',start,false,busy]]},
-  down(x,y){if(busy||done)return;if(Math.hypot(x-320,y-125)<54){start();return}
+  down(x,y){if(busy||done)return;if(Math.hypot(x-320,y-125)<54){scrub={x,run,moved:false};return}
    if(y>119&&y<287&&Math.abs(x-320)>23&&Math.abs(x-320)<232){drag=+(x>320);hoverX=x;hoverY=y}
   },
-  move(x,y){hoverX=x;hoverY=y},cancel(){drag=-1},
-  up(x,y){if(drag<0)return;drag=-1;if(y>85&&y<290)dress(+(x>320))},
+  move(x,y){
+   if(scrub){
+    const d=x-scrub.x;
+    if(Math.abs(d)>5)scrub.moved=true;
+    if(scrub.moved)run=clamp(scrub.run+d/144,0,.999);
+   }else{hoverX=x;hoverY=y}
+  },cancel(){drag=-1;if(scrub)run=scrub.run;scrub=null},
+  up(x,y){
+   if(scrub){if(!scrub.moved)start();else if(run>.05){busy=true;say('观察融化的快慢。')}scrub=null;return}
+   if(drag<0)return;drag=-1;if(y>85&&y<290)dress(+(x>320))},
   draw(t,dt){
    if(busy){
     run=Math.min(1,run+dt/1.56);
@@ -149,6 +158,10 @@ island[5]=function(L){
    if(!done&&!busy&&drag<0){
     if(coat[goal]>coat[1-goal])point(320,75,u);
     else if(L!==2||run===1)point(centers[goal],94,u);
+   }
+   if(scrub){
+    path([[320,163],[465,163]],'#82431c',6);path([[320,163],[320+144*run,163]],'#ffdd7a',4);
+    disc(320+144*run,163,6,6,'#fff9b7');
    }
    if(drag>=0)local(hoverX,hoverY,.54,()=>jacket(0,L===2?2:1))
   }
@@ -246,12 +259,20 @@ island[6]=function(L){
   down(x,y){
    if(busy||done)return;
    if(x<126&&y>78&&y<179){pour();return}
-   if(!L&&x>225&&x<378&&y>120&&y<233)change(0);
+   if(!L&&x>225&&x<378&&y>120&&y<211)change(0);
+   if(!L&&x>135&&x<292&&y>=211&&y<=290&&!repaired)drag={piece:true,x,y};
    if(L===1&&x>236&&x<377&&y>80&&y<287)drag={y,origin:height};
-   if(L===2&&x>221&&y>100&&y<287)change(x>453?0:x>329?+(y>194):1-fork);
+   if(L===2&&x>221&&y>100&&y<287){
+     if(x<=329)drag={branch:true,x,y,ox:x,oy:y};else change(x>453?0:+(y>194))
+   }
   },
-  move(x,y){if(drag&&Math.abs(y-drag.y)>6){const n=clamp(drag.origin+ir((y-drag.y)/55),0,2);if(n!==height)change(n)}},
-  up(x,y){if(drag&&Math.abs(y-drag.y)<=6)change((drag.origin+1)%3);drag=null},cancel(){drag=null},
+  move(x,y){if(drag&&(drag.branch||drag.piece)){drag.x=x;drag.y=y;return}if(drag&&Math.abs(y-drag.y)>6){const n=clamp(drag.origin+ir((y-drag.y)/55),0,2);if(n!==height)change(n)}},
+  up(x,y){
+    if(drag?.branch)change(Math.hypot(x-drag.ox,y-drag.oy)<12?1-fork:+(x<461&&y>190));
+    else if(drag?.piece){if(x>210&&x<408&&y<228&&y>105)change(0)}
+    else if(drag&&Math.abs(y-drag.y)<=6)change((drag.origin+1)%3);
+    drag=null
+   },cancel(){drag=null},
   draw(t,dt){
    const bad=fault(),u=lowMotion?0:t,pts=route(),destination=L===2?(fork?[398,244,.74]:[543,216,.95]):[520,230,1];
    if(busy){
@@ -272,7 +293,11 @@ island[6]=function(L){
     for(let j=pts.length-1;j>0;j--)bamboo(pts[j-1],pts[j],bad==='gap'&&j===2);
     barrel(...destination,0,u)
    }
-   if(L===0&&!repaired){marker(304,176,'点我补上',true,89);point(304,133,u)}
+   if(L===0&&!repaired){
+    const ax=drag?.piece?drag.x:188,ay=drag?.piece?drag.y:254;
+    bamboo([ax-55,ay-12],[ax+55,ay+7]);point(304,133,u)
+   }
+   if(drag?.branch){c.save();c.setLineDash([4,5]);path([[280,129],[drag.x,drag.y]],snow,3);c.restore()}
    if(L===1){marker(306,levels[height]+43,['高','中','低'][height],true,42);if(!busy&&!done)point(306,levels[height]-28,u)}
    if(L===2){
     local(280,129,1,()=>{
@@ -419,15 +444,18 @@ island[7]=function(L){
   down(x,y){
    if(done||kind)return;
    if(L&&y>=72&&y<160&&x>260){hit(true);return}
-   if(x>220&&x<595&&y>158&&y<249)grab={x,which:current}
+   if(!L&&x>274&&x<459&&y>90&&y<144){select(x<365?0:2);hit();return}
+   if(x>220&&x<595&&y>158&&y<249)grab={x,y,which:current,bend:0}
   },
   move(x,y){
-   if(!grab||Math.abs(x-grab.x)<7)return;
+   if(!grab)return;
+   if(Math.abs(y-grab.y)>Math.abs(x-grab.x)*1.3){grab.bend=clamp(y-grab.y,-31,31);return}
+   grab.bend=0;if(Math.abs(x-grab.x)<7)return;
    const n=lens[grab.which]+x-grab.x;
    const k=choices.reduce((a,b)=>Math.abs(n-lens[a])<Math.abs(n-lens[b])?a:b);
    if(k!==current)select(k)
   },
-  up(x,y){if(grab&&Math.abs(x-grab.x)<7&&Math.abs(y-210)<45)hit();grab=null},
+  up(x,y){if(grab&&(Math.abs(grab.bend)>=8||Math.abs(x-grab.x)<7&&Math.abs(y-210)<45))hit();grab=null},
   cancel(){grab=null},
   stop(){if(audioNode)try{audioNode.stop()}catch{}audioNode=null;if(own)own.close().catch(()=>{})},
   draw(t,dt){
@@ -440,15 +468,21 @@ island[7]=function(L){
    const oscillate=kind==='tip'&&!lowMotion?Math.sin(4*pi*ratio*(lens[0]/lens[current])**2)*24*(1-ratio):0;
    for(let j=0;j<16;j++){const x=(j*83+u*9)%640;box(x,95+(j*47)%154+Math.cos(u+j)*4,2,2,'#fff2a38c')}
    desk();
-   ruler(oscillate);clampArt();pencils();
+   ruler(grab?.bend||oscillate);clampArt();pencils();
    const dy=kind==='bird'&&!lowMotion?Math.cos(ratio*15)*7:Math.sin(u*3)*2;
    sprite(3,541,116+dy,90,87);
    if(L)wave(377,110,heard||kind==='bird'?target:-1,'小鸟',kind==='bird'?ratio:1,amber);
-   else marker(351,119,'长短各拨一次',true,116);
+   else{
+     for(let [idx,k] of [0,2].entries()){
+       let x=312+idx*105;
+       marker(x,118,words[k],current===k,55);
+       star(x+36,118,1.5,!!(mask&(1<<k)))
+     }
+   }
    wave(380,261,sounded,'尺子',kind==='tip'?ratio:1,'#97fbe2');
    if(!kind&&!done){
     if(L&&!heard)point(485,93,u);
-    else{point(234+lens[current],173,u);marker(342,164,'左右拖动',false,84)}
+    else{point(234+lens[current],173,u);path([[323,164],[361,164]],snow,3);path([[329,159],[323,164],[329,169]],snow,3);path([[355,159],[361,164],[355,169]],snow,3)}
    }
   }
  }
