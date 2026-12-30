@@ -1,3 +1,4 @@
+import islandGames from "../../../public/assets/science-games/island/games.json";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { load } from "cheerio";
@@ -21,7 +22,15 @@ describe("account-based game pages", () => {
     const $ = load(renderToStaticMarkup(<GamesHome />));
     expect($("section[aria-label='我的游戏记录']").length).toBe(0);
     expect($("footer").length).toBe(0);
-    expect($("h2").map((_, element) => $(element).text()).get()).toEqual(["七杯混色实验室", "磁力打捞", "沉浮实验室", "影子工坊"]);
+    expect($("h2").map((_, element) => $(element).text()).get()).toEqual(["七杯混色实验室", "磁力打捞", "沉浮实验室", "影子工坊", ...islandGames.map(game => game.title)]);
+    expect(islandGames).toHaveLength(10);
+    expect(new Set(islandGames.map(g => g.id)).size).toBe(10);
+    islandGames.forEach((game, index) => {
+      expect(game.number).toBe(index + 1);
+      const card = $(`article#island-${game.id}`);
+      expect(card.find("a").attr("href")).toBe(`/games/play/${game.id}`);
+      expect(card.find("img").attr("src")).toBe(`/assets/science-games/island/covers/${game.id}.webp`);
+    });
     expect($('a[href="/games/play/color-lab"]').text()).toBe("开始混色");
   });
   it("shows one online leaderboard without local scope tabs or personal summary", () => {

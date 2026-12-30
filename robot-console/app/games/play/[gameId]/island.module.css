@@ -1,0 +1,16 @@
+.stage {
+  display: block;
+  scroll-margin-top: 110px;
+  width: 100%;
+  height: min(55vw, calc(100dvh - 135px));
+  max-height: 566px;
+  border: 0;
+  border-radius: 11px;
+  background: #152d34;
+}
+@media (orientation: portrait) {
+  .stage { height: min(195vw, calc(100dvh - 115px)); max-height: none; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .stage { height: calc(100dvh - 84px); }
+}

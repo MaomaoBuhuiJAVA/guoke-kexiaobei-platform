@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>科小贝 · 科学乐园</title>
+<link rel="stylesheet" href="play.css">
+<link rel="preload" href="pixel.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<div id="game" hidden>
+  <div id="stage">
+    <canvas id="screen" width="1280" height="720"></canvas>
+    <div id="controls"></div>
+    <div id="message" class="reader" aria-live="polite"></div>
+  </div>
+</div>
+<div id="loading"><p>正在准备实验…</p><button hidden>重新加载</button></div>
+<script src="start.js"></script>
+<script src="pixels.js"></script>
+<script src="engine.js"></script>
+<script src="garden.js"></script>
+<script src="lab.js"></script>
+<script src="physics.js"></script>
+<script src="load.js"></script>
+</body>
+</html>

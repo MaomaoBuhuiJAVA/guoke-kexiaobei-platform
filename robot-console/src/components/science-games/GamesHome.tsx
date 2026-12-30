@@ -1,5 +1,8 @@
 "use client";
 
+import Image from "next/image";
+import { useEffect, useSyncExternalStore } from "react";
+import islandGames from "../../../public/assets/science-games/island/games.json";
 import Link from "next/link";
 import { ArrowRight, Check, MoveUpRight } from "lucide-react";
 import { accountStats } from "@/lib/science-games/progress";
@@ -7,7 +10,31 @@ import { useGameProgress } from "./GameProvider";
 import { MagnetIllustration, ShadowIllustration, WaterIllustration } from "./HomeGameIllustrations";
 import styles from "./GamesHome.module.css";
 
+const starKey = "guoke.scienceIsland.levels.v1";
+
+function readStars() {
+  try { return localStorage.getItem(starKey); } catch { return null; }
+}
+
+function subscribeStars(refresh: () => void) {
+  window.addEventListener("storage", refresh);
+  window.addEventListener("pageshow", refresh);
+  return () => {
+    window.removeEventListener("storage", refresh);
+    window.removeEventListener("pageshow", refresh);
+  };
+}
+
+function savedStars(raw: string | null): Record<number, number> {
+  try { return JSON.parse(raw ?? "{}") ?? {}; } catch { return {}; }
+}
+
 export function GamesHome() {
+  const stars = savedStars(useSyncExternalStore(subscribeStars, readStars, () => null));
+  useEffect(() => {
+    const anchor = window.location.hash.slice(1);
+    if (anchor.startsWith("island-")) document.getElementById(anchor)?.scrollIntoView({block: "center"});
+  }, []);
   const { progress } = useGameProgress();
   const stats = accountStats(progress);
   const magnetDone = stats.completedToday.includes("magnet");
@@ -69,5 +96,27 @@ export function GamesHome() {
       <Link href="/games/play/shadow" className={styles.shadowButton}>{shadowDone ? "再玩一次" : "打开灯光"}<ArrowRight size={18} /></Link>
     </article>
 
+    <section className={styles.islandCollection} aria-label="更多动手科学游戏">
+      {islandGames.map(game => (
+        <article key={game.id} id={`island-${game.id}`} className={styles.islandCard}
+          style={{backgroundColor: game.bg, color: game.ink}}>
+          <div className={styles.islandCopy}>
+            <p className={styles.gameNumber}><span>{String(game.number + 3).padStart(2, "0")}</span>{game.verbs}
+              {[1, 2, 3].includes(stars[game.number]) && <small>本机已过 {stars[game.number]}/3 关</small>}
+            </p>
+            <h2>{game.title}</h2>
+            <p className={styles.gameDescription}>{game.description}</p>
+          </div>
+          <Image className={styles.islandArt} src={`/assets/science-games/island/covers/${game.id}.webp`}
+            width={game.number < 9 ? 768 : 991} height={game.number < 9 ? 512 : 793} alt="" unoptimized />
+          <Link href={`/games/play/${game.id}`} aria-label={`开始${game.title}`}
+            className={styles.islandEntry}>
+            <span className={styles.islandButton} style={{backgroundColor: game.ink}}>
+              {game.action}<ArrowRight size={18} />
+            </span>
+          </Link>
+        </article>
+      ))}
+    </section>
   </div>;
 }

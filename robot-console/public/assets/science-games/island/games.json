@@ -1,0 +1,112 @@
+[
+  {
+    "number": 1,
+    "id": "wind",
+    "title": "风送小伞兵",
+    "scene": "风车溪谷",
+    "verbs": "调风 · 放飞 · 比较",
+    "description": "调一调风力，把蒲公英种子送到星星旗下。",
+    "action": "放飞种子",
+    "bg": "#e2f1df",
+    "ink": "#296454"
+  },
+  {
+    "number": 2,
+    "id": "flower",
+    "title": "纸巾小花喝水啦",
+    "scene": "玻璃花房",
+    "verbs": "浸水 · 吸水 · 观察",
+    "description": "让纸条碰到水，看蓝色爬上花瓣。",
+    "action": "试试吸水",
+    "bg": "#e2ecfb",
+    "ink": "#385c89"
+  },
+  {
+    "number": 3,
+    "id": "leaf",
+    "title": "叶子里的小客人",
+    "scene": "露珠林",
+    "verbs": "寻找 · 换色 · 躲藏",
+    "description": "换一片叶子，找出藏在叶脉间的小虫。",
+    "action": "找找小虫",
+    "bg": "#f8edce",
+    "ink": "#795022"
+  },
+  {
+    "number": 4,
+    "id": "ramp",
+    "title": "小车停哪儿",
+    "scene": "枫叶坡道",
+    "verbs": "铺路 · 滑行 · 停车",
+    "description": "铺好毛毡，让小车刚好停进车库。",
+    "action": "放车试试",
+    "bg": "#fce4d8",
+    "ink": "#8c412d"
+  },
+  {
+    "number": 5,
+    "id": "ice",
+    "title": "冰块的夏天",
+    "scene": "海边野餐",
+    "verbs": "包裹 · 融化 · 对比",
+    "description": "给冰盒穿上外套，比比哪块冰化得慢。",
+    "action": "观察冰块",
+    "bg": "#deeff9",
+    "ink": "#315f82"
+  },
+  {
+    "number": 6,
+    "id": "canal",
+    "title": "小水渠修理队",
+    "scene": "竹渠菜园",
+    "verbs": "拼接 · 引流 · 灌溉",
+    "description": "接好竹槽，让水流进菜园的小桶里。",
+    "action": "修修水渠",
+    "bg": "#e9f0d4",
+    "ink": "#436129"
+  },
+  {
+    "number": 7,
+    "id": "ruler",
+    "title": "会说话的尺子",
+    "scene": "黄昏阁楼",
+    "verbs": "拨动 · 振动 · 听音",
+    "description": "挪一挪尺子，听听声音怎么变。",
+    "action": "拨动尺子",
+    "bg": "#eae4f6",
+    "ink": "#574483"
+  },
+  {
+    "number": 8,
+    "id": "balance",
+    "title": "跷跷板搬家记",
+    "scene": "松林游乐场",
+    "verbs": "换座 · 比较 · 平衡",
+    "description": "帮两只熊挪一挪，看看怎样才坐得平。",
+    "action": "移动小熊",
+    "bg": "#fae7cf",
+    "ink": "#82452a"
+  },
+  {
+    "number": 9,
+    "id": "bridge",
+    "title": "一张纸的桥",
+    "scene": "纸艺小镇",
+    "verbs": "折叠 · 搭桥 · 承重",
+    "description": "给纸桥折一折边，试试能托住几辆小车。",
+    "action": "动手搭桥",
+    "bg": "#e0eee8",
+    "ink": "#2e6255"
+  },
+  {
+    "number": 10,
+    "id": "bee",
+    "title": "蜜蜂的花粉信",
+    "scene": "晚霞果园",
+    "verbs": "采蜜 · 传粉 · 寻路",
+    "description": "带着花粉，飞到另一朵同种的花上。",
+    "action": "帮忙传粉",
+    "bg": "#fae4e6",
+    "ink": "#883e54"
+  }
+]

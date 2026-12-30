@@ -182,3 +182,64 @@
   .magnetArt,.waterArt,.shadowArt,.playButton { transition:none; }
 }
 
+
+/* Extend the existing numbered experiment cards with transparent storybook covers. */
+.islandCollection {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:21px;
+  margin-top:21px;
+}
+.islandCard {
+  container-type:inline-size;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid color-mix(in srgb,currentColor 15%,transparent);
+  border-radius:11px;
+  min-height:302px;
+}
+.islandCopy { padding:26px 28px 0; position:relative; z-index:1; pointer-events:none; }
+.islandCopy .gameNumber { color:inherit; }
+.home .islandCopy h2 { margin-top:15px; font-size:clamp(25px,5.7cqw,32px); line-height:1.3; font-weight:800; color:var(--ink); }
+.home .islandCopy .gameDescription { width:36%; max-width:12em; color:inherit; text-wrap:balance; }
+.islandArt {
+  position:absolute;
+  object-fit:contain;
+  object-position:right bottom;
+  width:55%;height:62%;bottom:7%;right:2.5%;
+  pointer-events:none;
+  filter:drop-shadow(0 10px 6px #50311613);
+  transition:transform .35s ease;
+}
+.islandCard:has(.islandEntry:hover) .islandArt { transform:translateY(-4px) rotate(-1deg); }
+.islandButton {
+  position:absolute;left:28px;bottom:27px;display:inline-flex;align-items:center;
+  gap:18px;padding:10px 16px;border-radius:8px;min-height:46px;
+  font-size:13px;font-weight:700;color:white;
+}
+.islandEntry { position:absolute; inset:0; z-index:2; }
+.islandEntry:focus-visible { outline-offset:-4px; }
+@media(max-width:900px){
+  .islandCollection {gap:16px;margin-top:16px}
+  .islandCard {min-height:268px;}
+  .islandCopy {padding:21px 20px 0}
+  .islandButton {left:20px;bottom:20px;padding:10px 13px;gap:11px;}
+  .home .islandCopy .gameDescription {width:38%;font-size:12px;}
+  .islandArt {width:54%;bottom:8%;}
+}
+@media(max-width:680px){
+  .islandCollection {grid-template-columns:1fr;}
+  .islandCard {min-height:246px;border-radius:10px;}
+  .islandCopy {padding:21px 22px 0;}
+  .home .islandCopy h2 {font-size:27px;margin-top:14px;}
+  .islandButton {left:22px;min-height:44px;font-size:12px;}
+  .islandArt {height:55%;width:54%;right:2%;bottom:7%;}
+}
+@media(max-width:360px) {
+  .islandCopy {padding-left:16px;}
+  .home .islandCopy h2 {font-size:23px;}
+  .islandButton {left:16px;gap:7px;}
+  .islandArt {width:51%;}
+}
+@media(prefers-reduced-motion:reduce){.islandArt {transition:none;}}
