@@ -1,0 +1,158 @@
+[
+  {
+    "number": 11,
+    "id": "footprints",
+    "title": "雪地小脚印",
+    "verbs": "踩雪 · 追踪 · 辨认",
+    "description": "牵着小鸭和小猫，看看脚印有什么不同。",
+    "action": "踩踩新雪",
+    "bg": "#e1effb",
+    "ink": "#315e82",
+    "module": "forest",
+    "sprites": [
+      "duck",
+      "cat"
+    ]
+  },
+  {
+    "number": 12,
+    "id": "bubbles",
+    "title": "水獭的泡泡铺",
+    "verbs": "蘸水 · 吹气 · 戳破",
+    "description": "选一根泡泡棒，和小水獭吹大泡泡。",
+    "action": "吹个泡泡",
+    "bg": "#dff3eb",
+    "ink": "#226553",
+    "module": "bubbles",
+    "sprites": [
+      "otter",
+      "bowl",
+      "cup",
+      "starWand",
+      "triangleWand",
+      "roundWand"
+    ]
+  },
+  {
+    "number": 13,
+    "id": "sieve",
+    "title": "松鼠分豆铺",
+    "verbs": "摇动 · 筛选 · 分类",
+    "description": "摇一摇木筛，把豆子和栗子分开。",
+    "action": "摇摇木筛",
+    "bg": "#fbebca",
+    "ink": "#7d4a21",
+    "module": "forest",
+    "sprites": [
+      "squirrel",
+      "chestnut",
+      "sieve"
+    ]
+  },
+  {
+    "number": 14,
+    "id": "harvest",
+    "title": "兔子家的地下厨房",
+    "verbs": "翻土 · 采摘 · 配对",
+    "description": "拉开土层，帮小兔收胡萝卜和卷心菜。",
+    "action": "收菜去",
+    "bg": "#e8f0d8",
+    "ink": "#3b632d",
+    "module": "forest",
+    "sprites": [
+      "bunny",
+      "carrot",
+      "cabbage"
+    ]
+  },
+  {
+    "number": 15,
+    "id": "pebbles",
+    "title": "乌鸦的水位挑战",
+    "verbs": "投放 · 排水 · 比较",
+    "description": "放几颗石子，让乌鸦喝到罐里的水。",
+    "action": "试试水位",
+    "bg": "#e1eff4",
+    "ink": "#365c76",
+    "module": "water",
+    "sprites": [
+      "crow",
+      "pebble"
+    ]
+  },
+  {
+    "number": 16,
+    "id": "laundry",
+    "title": "小熊晾衣日",
+    "verbs": "展开 · 晾晒 · 观察",
+    "description": "拉开衣夹，看看哪条手巾干得快。",
+    "action": "晾晾手巾",
+    "bg": "#fce4d8",
+    "ink": "#96442c",
+    "module": "water",
+    "sprites": [
+      "bear"
+    ]
+  },
+  {
+    "number": 17,
+    "id": "frog",
+    "title": "荷叶下的成长相册",
+    "verbs": "孵化 · 观察 · 排序",
+    "description": "拨一拨池水，陪小蝌蚪长成青蛙。",
+    "action": "探探池塘",
+    "bg": "#dcf0e5",
+    "ink": "#275c4c",
+    "module": "water",
+    "sprites": [
+      "frog",
+      "tadpole",
+      "froglet"
+    ]
+  },
+  {
+    "number": 18,
+    "id": "carousel",
+    "title": "木马转起来",
+    "verbs": "拼装 · 传动 · 旋转",
+    "description": "装上齿轮，摇动把手让木马转起来。",
+    "action": "转转木马",
+    "bg": "#fbe8da",
+    "ink": "#8e3c28",
+    "module": "machines",
+    "sprites": [
+      "mouse",
+      "horse"
+    ]
+  },
+  {
+    "number": 19,
+    "id": "starlight",
+    "title": "刺猬的星灯铺",
+    "verbs": "连接 · 开合 · 点亮",
+    "description": "接好电线，帮小刺猬点亮星星灯。",
+    "action": "点亮星灯",
+    "bg": "#ebe6f7",
+    "ink": "#5a4487",
+    "module": "machines",
+    "sprites": [
+      "hedgehog",
+      "starLamp"
+    ]
+  },
+  {
+    "number": 20,
+    "id": "mirrors",
+    "title": "鼹鼠借一束光",
+    "verbs": "移动 · 反射 · 照亮",
+    "description": "转一转镜子，让光斑照到花心。",
+    "action": "转动镜子",
+    "bg": "#dcecf6",
+    "ink": "#305877",
+    "module": "machines",
+    "sprites": [
+      "mole",
+      "torch"
+    ]
+  }
+]

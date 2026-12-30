@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import workshopGames from "../../../public/assets/science-games/workshop/games.json";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, Atom, BookOpen, Compass, Sprout, Trophy } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
@@ -18,10 +19,12 @@ function Content({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { ready, storageError, profile, account } = useGameProgress();
   const playing = pathname.startsWith("/games/play/");
+  const workshop = playing ? workshopGames.find(({ id }) => pathname === `/games/play/${id}`) : undefined;
+  const back = workshop ? `/games#workshop-${workshop.id}` : playing ? "/games" : "/";
   return <div className={styles.app} data-playing={playing}>
     <header className={styles.header}>
       <div className={styles.headerInner}>
-        <Link href={playing ? "/games" : "/"} className={styles.backLink} aria-label={playing ? "返回科学乐园" : "返回科小贝首页"}><ArrowLeft size={19} /><span>{playing ? "返回乐园" : "科小贝首页"}</span></Link>
+        <Link href={back} className={styles.backLink} aria-label={playing ? "返回科学乐园" : "返回科小贝首页"}><ArrowLeft size={19} /><span>{playing ? "返回乐园" : "科小贝首页"}</span></Link>
         {playing && ready ? <Link href="/games/growth" className={styles.playingProfile} aria-label={`当前账号：${account?.name ?? "未登录"}，查看游戏记录`}><ExplorerAvatar kind={profile.avatar} /><span><strong>{account?.name ?? "未登录"}</strong><small>科学实验台</small></span></Link> : <Link href="/games" className={styles.brand}><span className={styles.brandMark}><Atom size={23} strokeWidth={1.6} /></span><span>科小贝<span className={styles.brandSuffix}> · 科学乐园</span></span></Link>}
         <Link href="/games/leaderboard" className={styles.artLink} aria-label="排行榜"><Trophy size={17} strokeWidth={1.6} aria-hidden="true" /><span>排行榜</span></Link>
       </div>

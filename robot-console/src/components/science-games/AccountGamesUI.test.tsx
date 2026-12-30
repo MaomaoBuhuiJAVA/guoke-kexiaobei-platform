@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import workshopGames from "../../../public/assets/science-games/workshop/games.json";
 import islandGames from "../../../public/assets/science-games/island/games.json";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -22,7 +24,7 @@ describe("account-based game pages", () => {
     const $ = load(renderToStaticMarkup(<GamesHome />));
     expect($("section[aria-label='我的游戏记录']").length).toBe(0);
     expect($("footer").length).toBe(0);
-    expect($("h2").map((_, element) => $(element).text()).get()).toEqual(["七杯混色实验室", "磁力打捞", "沉浮实验室", "影子工坊", ...islandGames.map(game => game.title)]);
+    expect($("h2").map((_, element) => $(element).text()).get()).toEqual(["七杯混色实验室", "磁力打捞", "沉浮实验室", "影子工坊", ...islandGames.map(game => game.title), ...workshopGames.map(game => game.title)]);
     expect(islandGames).toHaveLength(10);
     expect(new Set(islandGames.map(g => g.id)).size).toBe(10);
     islandGames.forEach((game, index) => {
@@ -32,6 +34,23 @@ describe("account-based game pages", () => {
       expect(card.find("img").attr("src")).toBe(`/assets/science-games/island/covers/${game.id}.webp`);
     });
     expect($('a[href="/games/play/color-lab"]').text()).toBe("开始混色");
+  });
+  it("appends one matching card, cover and play link for each workshop game", () => {
+    const $ = load(renderToStaticMarkup(<GamesHome />));
+    expect(workshopGames).toHaveLength(10);
+    expect(new Set([...islandGames, ...workshopGames].map(g => g.id)).size).toBe(20);
+    workshopGames.forEach((game, index) => {
+      expect(game.number).toBe(index + 11);
+      const assets = ["index.html", "engine.js", "play.css", `${game.module}.js`,
+        `covers/${game.id}.webp`, `${game.id}-art.webp`, `${game.id}-bg.webp`];
+      for (const file of assets) {
+        expect(existsSync(`public/assets/science-games/workshop/${file}`), file).toBe(true);
+      }
+      const card = $(`article#workshop-${game.id}`);
+      expect(card.find("a").attr("href")).toBe(`/games/play/${game.id}`);
+      expect(card.find("img").attr("src")).toBe(`/assets/science-games/workshop/covers/${game.id}.webp`);
+      expect(card.find("h2").text()).toBe(game.title);
+    });
   });
   it("shows one online leaderboard without local scope tabs or personal summary", () => {
     const $ = load(renderToStaticMarkup(<ExplorationBoard />));

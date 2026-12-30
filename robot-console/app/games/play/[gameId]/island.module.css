@@ -14,3 +14,6 @@
 @media (orientation: landscape) and (max-height: 600px) {
   .stage { height: calc(100dvh - 84px); }
 }
+@media (orientation: landscape) and (max-height: 600px) and (min-width: 601px) {
+  .stage[data-collection="workshop"] { height: calc(100dvh - 108px); }
+}

@@ -29,6 +29,11 @@ import { ExplorerGrowth } from "./ExplorerGrowth";
 import { MagnetGame } from "./MagnetGame";
 
 describe("single leaderboard shortcut", () => {
+  it("returns to the workshop card after playing", () => {
+    state.pathname = "/games/play/bubbles";
+    const $ = load(renderToStaticMarkup(<GameShell><div /></GameShell>));
+    expect($("a[aria-label='返回科学乐园']").attr("href")).toBe("/games#workshop-bubbles");
+  });
   it.each([
     ["/games", <GamesHome key="home" />],
     ["/games/growth", <ExplorerGrowth key="growth" />],

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useSyncExternalStore } from "react";
 import islandGames from "../../../public/assets/science-games/island/games.json";
+import workshopGames from "../../../public/assets/science-games/workshop/games.json";
 import Link from "next/link";
 import { ArrowRight, Check, MoveUpRight } from "lucide-react";
 import { accountStats } from "@/lib/science-games/progress";
@@ -15,6 +16,20 @@ const starKey = "guoke.scienceIsland.levels.v1";
 function readStars() {
   try { return localStorage.getItem(starKey); } catch { return null; }
 }
+
+function readWorkshopStars() {
+  try {
+    return workshopGames.map(({ id }) => {
+      const mask = Number(localStorage.getItem("guoke.workshop.v1." + id)) & 7;
+      return (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1);
+    }).join("");
+  } catch { return ""; }
+}
+
+const cards = [
+  ...islandGames.map(game => ({ ...game, collection: "island", width: game.number < 9 ? 768 : 991, height: game.number < 9 ? 512 : 793 })),
+  ...workshopGames.map(game => ({ ...game, collection: "workshop", width: 690, height: 460 })),
+];
 
 function subscribeStars(refresh: () => void) {
   window.addEventListener("storage", refresh);
@@ -31,9 +46,12 @@ function savedStars(raw: string | null): Record<number, number> {
 
 export function GamesHome() {
   const stars = savedStars(useSyncExternalStore(subscribeStars, readStars, () => null));
+  const workshopStars = useSyncExternalStore(subscribeStars, readWorkshopStars, () => "");
+  const counts = { ...stars };
+  workshopGames.forEach((game, i) => { counts[game.number] = Number(workshopStars[i]) || 0; });
   useEffect(() => {
     const anchor = window.location.hash.slice(1);
-    if (anchor.startsWith("island-")) document.getElementById(anchor)?.scrollIntoView({block: "center"});
+    if (anchor.startsWith("island-") || anchor.startsWith("workshop-")) document.getElementById(anchor)?.scrollIntoView({block: "center"});
   }, []);
   const { progress } = useGameProgress();
   const stats = accountStats(progress);
@@ -97,18 +115,18 @@ export function GamesHome() {
     </article>
 
     <section className={styles.islandCollection} aria-label="更多动手科学游戏">
-      {islandGames.map(game => (
-        <article key={game.id} id={`island-${game.id}`} className={styles.islandCard}
+      {cards.map(game => (
+        <article key={game.id} id={`${game.collection}-${game.id}`} className={styles.islandCard}
           style={{backgroundColor: game.bg, color: game.ink}}>
           <div className={styles.islandCopy}>
             <p className={styles.gameNumber}><span>{String(game.number + 3).padStart(2, "0")}</span>{game.verbs}
-              {[1, 2, 3].includes(stars[game.number]) && <small>本机已过 {stars[game.number]}/3 关</small>}
+              {[1, 2, 3].includes(counts[game.number]) && <small>本机已过 {counts[game.number]}/3 关</small>}
             </p>
             <h2>{game.title}</h2>
             <p className={styles.gameDescription}>{game.description}</p>
           </div>
-          <Image className={styles.islandArt} src={`/assets/science-games/island/covers/${game.id}.webp`}
-            width={game.number < 9 ? 768 : 991} height={game.number < 9 ? 512 : 793} alt="" unoptimized />
+          <Image className={styles.islandArt} src={`/assets/science-games/${game.collection}/covers/${game.id}.webp`}
+            width={game.width} height={game.height} alt="" unoptimized />
           <Link href={`/games/play/${game.id}`} aria-label={`开始${game.title}`}
             className={styles.islandEntry}>
             <span className={styles.islandButton} style={{backgroundColor: game.ink}}>

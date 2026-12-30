@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>科小贝科学乐园</title>
+<link rel="stylesheet" href="play.css">
+<body>
+<div id="play" hidden><div id="room"><canvas id="stage" width="1536" height="864" aria-label="游戏区"></canvas>
+<div id="bar">
+<button id="home" aria-label="返回游戏屋" title="返回游戏屋"></button>
+<div id="name"><b></b><div id="levels"></div></div>
+<div id="tip" role="status"></div>
+<div id="tool"><button id="restart" aria-label="再玩本关" title="再玩本关"></button><button id="audio"></button><button id="full"></button></div>
+</div>
+<div id="result" hidden><button id="again">再玩</button><button id="next">下一关</button></div>
+</div></div>
+<div id="loader"><span>正在准备…</span><i></i><button hidden id="retry">重新加载</button></div>
+<script src="engine.js"></script></body></html>
