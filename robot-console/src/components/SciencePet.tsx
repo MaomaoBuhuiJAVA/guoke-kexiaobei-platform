@@ -48,7 +48,7 @@ import { buildLessonPlanDocx } from "@/lib/lesson-plan-docx";
 import type { AgentResult } from "@/lib/agent-result";
 import { assistantDisplayText, assistantFallbackText, hasVisibleAssistantText } from "@/lib/assistant-display-text";
 import { createWebUserId } from "@/lib/chat-session";
-import { clearChatHistory, readChatHistory, writeChatHistory, type StoredChatMessage } from "@/lib/chat-history";
+import { accountChatKey, CHAT_SIGN_OUT, clearChatHistory, readChatHistory, writeChatHistory, type StoredChatMessage } from "@/lib/chat-history";
 import { normalizeVoiceCallReply, voiceCallSpeechText, voiceReplyMode } from "@/lib/voice-call";
 import { createVoiceSpeechQueue, requestVoiceSpeech } from "@/lib/voice-speech";
 import { createVoiceTranscriptBuffer } from "@/lib/voice-transcript";
@@ -427,7 +427,30 @@ async function compressVisionImage(file: File): Promise<File> {
   }
 }
 
-export function SciencePet() {
+export function SciencePet({ accountId }: { accountId?: string }) {
+  const key = accountChatKey(accountId);
+  const [signedOut, setSignedOut] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    const reset = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === key) setSignedOut(key);
+      if (event instanceof StorageEvent && event.key === key && event.newValue === null) {
+        // Re-evaluate the server session when a different tab cleared this account.
+        window.location.reload();
+      }
+    };
+    window.addEventListener(CHAT_SIGN_OUT, reset);
+    window.addEventListener("storage", reset);
+    return () => {
+      window.removeEventListener(CHAT_SIGN_OUT, reset);
+      window.removeEventListener("storage", reset);
+    };
+  }, [key]);
+  const active = key === signedOut ? null : key;
+  return <PetSession key={active ?? "guest"} historyKey={active} />;
+}
+
+function PetSession({historyKey}: {historyKey: string | null}) {
   const [open, setOpen] = useState(false);
   const [videoCallOpen, setVideoCallOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -440,6 +463,7 @@ export function SciencePet() {
   const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState<string | null>(null);
   const [attachmentNotice, setAttachmentNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [holdTranscript, setHoldTranscript] = useState("");
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>("idle");
   const [voiceNotice, setVoiceNotice] = useState("");
   const [voiceReleaseAction, setVoiceReleaseAction] = useState<VoiceReleaseAction>("send");
@@ -558,22 +582,23 @@ export function SciencePet() {
   }, [messages]);
 
   useEffect(() => {
-    const restored = readChatHistory();
+    if (!historyKey) return;
+    const restored = readChatHistory(historyKey);
     if (restored.length) {
       // Restore after the first client render so the server and client markup stay identical.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMessages(restored as PetMessage[]);
       messageIdRef.current = Math.max(...restored.map(message => message.id)) + 1;
     }
-    window.requestAnimationFrame(() => {
+    const frame = window.requestAnimationFrame(() => {
       chatHistoryLoadedRef.current = true;
     });
-  }, []);
+    return () => window.cancelAnimationFrame(frame);
+  }, [historyKey]);
 
   useEffect(() => {
-    if (!chatHistoryLoadedRef.current) return;
-    writeChatHistory(messages as StoredChatMessage[]);
-  }, [messages]);
+    if (!historyKey || !chatHistoryLoadedRef.current || messages.length < 2) return;
+    writeChatHistory(messages as StoredChatMessage[], historyKey);
+  }, [messages, historyKey]);
 
   useEffect(() => () => {
     if (attachmentPreviewUrlRef.current) URL.revokeObjectURL(attachmentPreviewUrlRef.current);
@@ -1676,7 +1701,8 @@ export function SciencePet() {
 
   function handleClearChatHistory() {
     if (!window.confirm("要清空科小贝的全部对话记录吗？")) return;
-    clearChatHistory();
+    if (historyKey) clearChatHistory(historyKey);
+    clearChatHistory(); // Explicit clear also removes the unclaimed legacy browser record.
     nativeWorkflowStateRef.current = undefined;
     messageIdRef.current = 2;
     setMessages([{
@@ -2028,6 +2054,7 @@ export function SciencePet() {
     voicePressedRef.current = true;
     voiceBaseInputRef.current = input;
     voiceTranscriptRef.current = "";
+    setHoldTranscript("");
     recognitionRef.current = recognition;
     if (recognition.transport === "recording") {
       recognition.onlevel = (level) => {
@@ -2061,6 +2088,7 @@ export function SciencePet() {
       }
       const spokenText = transcript.trim();
       voiceTranscriptRef.current = spokenText;
+      setHoldTranscript(spokenText);
       if (spokenText) {
         const base = voiceBaseInputRef.current.trim();
         setInput(`${base}${base ? " " : ""}${spokenText}`);
@@ -2230,6 +2258,7 @@ export function SciencePet() {
     setVoiceReleaseAction("send");
     setInput(voiceBaseInputRef.current);
     voiceTranscriptRef.current = "";
+    setHoldTranscript("");
     stopVoiceWaveMeter();
     const recognition = recognitionRef.current;
     recognitionRef.current = null;
@@ -2656,6 +2685,16 @@ export function SciencePet() {
                       {message.role === "assistant" ? (
                         message.text ? (
                           <div className="pet-message__actions">
+                            {!message.pending && !message.traceId && !message.agentResult && /活动目标|教学目标/u.test(message.text) && /活动准备|材料准备/u.test(message.text) && (
+                              <button type="button" title="按这条回复的原文保存，不重新生成" onClick={async () => {
+                                try {
+                                  const {saveTextWord} = await import("@/lib/local-teaching-file");
+                                  await saveTextWord(message.text, "科小贝教案原文");
+                                } catch { setVoiceNotice("Word 保存失败，请复制正文后重试。"); }
+                              }}>
+                                <Download size={13}/><span>原样下载 Word</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => handleCopyMessage(message)}
@@ -2775,6 +2814,9 @@ export function SciencePet() {
                               : "松手发送"}
                       </span>
                     </div>
+                    {holdTranscript && voiceReleaseAction !== "cancel" && (
+                      <p className="pet-voice-hold-overlay__transcript">{holdTranscript.slice(-90)}</p>
+                    )}
                     <p className="pet-voice-hold-overlay__hint">
                       {voiceStatus === "processing"
                         ? "正在整理语音内容"

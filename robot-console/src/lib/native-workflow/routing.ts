@@ -4,7 +4,7 @@ import { requestsStoryContent } from "@/lib/voice-call";
 
 export type TeachingTask = "lesson" | "resources" | "document_analysis" | "document_creation" | "illustration" | "vision" | "poetry_cover" | "recap" | "feedback" | "chat" | "voice";
 export type TeachingFormat = "docx" | "pdf" | "pptx" | "xlsx";
-export type TeachingRoute = { task: TeachingTask; format?: TeachingFormat; pendingFormat?: "reuse" | "generate"; effectiveQuery: string; previousDraft?: string; followUp?: boolean };
+export type TeachingRoute = { task: TeachingTask; format?: TeachingFormat; pendingFormat?: "reuse" | "generate"; effectiveQuery: string; previousDraft?: string; missingDraft?: boolean; retryRecap?: boolean; followUp?: boolean };
 export type TeachingRequest = {
   message: string;
   history?: ConversationMessage[];
@@ -75,9 +75,27 @@ function override(base: string, next: string) {
   return `${parts.join("")}\n${next}`;
 }
 
-function formatOnly(message: string) {
-  // Every remaining requirement (age, duration, language, content, etc.) needs generation.
-  return !message.replace(/导出|下载|保存为|转换为|转换成|转成|做成|生成|刚才|上面|上一条|之前|这份|这个|这段|活动回顾|观察记录|修订稿|复盘|反馈|报告|诊断|内容|文稿|教案|文档|课件|文字|结果|成稿|文件|格式|重新|直接|然后|一份|一下|帮我|给我|麻烦|word|docx|pdf|pptx?|powerpoint|excel|xlsx?|[把将请它的再并为成\s，。！？、；：,.!?;:]/giu, "");
+// Match only a delivery instruction. A matching title, class or duration identifies
+// the selected draft, but a new value or any edit instruction requires a new draft.
+function deliveryIntent(message: string, query: string, draft?: string) {
+  const context = (query + "\n" + (draft ?? "").split("\n", 1)[0]).replace(/\s/gu, "");
+  const identifiers = new Set(context.match(/《[^《》]+》|(?:托|小|中|大)班|\d+分钟/gu));
+  let mismatch = false;
+  const instruction = message.replace(/\s/gu, "")
+    .replace(/《[^《》]+》|(?:托|小|中|大)班|\d+分钟/gu, token => {
+      if (!identifiers.has(token)) mismatch = true;
+      return "";
+    });
+  const wording = instruction.replace(
+    /原样|原封不动地?|一字不改|(?:保持|保留)(?:原文|原稿|正文|内容)?|不变|(?:不要|不需要|无需|不)(?:重新生成|修改|改动|改写|改了)/gu, "");
+  const unchanged = wording !== instruction;
+  if (/重新生成/u.test(wording) || (!unchanged && /生成.*(?:教案|活动回顾|课件|报告|反馈|观察记录)/u.test(wording))) return {reuse:false, missingDraft:false};
+  const rest = wording.replace(
+    /导出|下载|保存为|转换为|转换成|转换|转为|转成|做成|生成|刚才|上面|上一条|之前|这份|这个|这段|当前版本|这一版|活动回顾|观察记录|修订稿|复盘|反馈|报告|诊断|内容|正文|原文|原稿|文稿|教案|文档|课件|文字|结果|成稿|文件|格式|重新|直接|然后|一份|一下|帮我|给我|麻烦|word|docx|pdf|pptx?|powerpoint|excel|xlsx?|[把将请它的再并为成以只版，。！？、；：,.!?;:]/giu, "");
+  return {
+    reuse: !rest && !mismatch,
+    missingDraft: !rest && unchanged && (mismatch || !draft),
+  };
 }
 
 function exportRequest(message: string) {
@@ -102,7 +120,7 @@ function requestedTask(message: string, effectiveQuery: string, attachmentType?:
   // Decide the requested action before matching catalogue category keywords.
   // Hearing a story or understanding an experiment is not requesting its file.
   const explicitLookup = /资料库|资源库|园本|库里|库中|查找|检索|搜索|原文|视频|二维码|步骤图/u.test(message)
-    || /(?:找|推荐).*(?:科学诗|诗歌|童谣)/u.test(message)
+    || /(?:找|推荐(?!的)).*(?:科学诗|诗歌|童谣|科学实验|科学故事)/u.test(message)
     || /[《〈「“"][^》〉」”"]+[》〉」”"]/u.test(message) && !/写|编|创作|生成/u.test(message);
   if (!explicitLookup) {
     if (/为什么|原因|原理|是什么|怎么形成|如何解释|怎么.{0,12}(?:讲|读|解释)/u.test(message)) return "chat";
@@ -122,13 +140,19 @@ export function routeTeachingRequest({message, history = [], attachmentType, voi
   for(const item of history.filter(m=>m.role==="user"))previousUser=continuation(item.content)?override(previousUser,item.content):item.content;
   previousUser = state?.query || previousUser;
   const previousAnswer = state?.draft || (!state?.pendingFormat ? history.filter(m => m.role === "assistant").at(-1)?.content : undefined);
-  const followUp = !attachmentType && (continuation(message) || Boolean(format && (previousUser || previousAnswer) && formatOnly(message)));
+  const delivery = !attachmentType && !voiceCall && (format || exportRequest(message));
+  const intent = delivery ? deliveryIntent(message, previousUser, previousAnswer) : undefined;
+  if (intent?.missingDraft) return {task:"document_creation", format, effectiveQuery:message, missingDraft:true};
+  if (!attachmentType && !voiceCall && state?.task === "recap" && /^(?:请)?(?:重新|重试|再次)复盘[。！!\s]*$/u.test(message)) {
+    return {task:"recap", effectiveQuery:state.query, followUp:true, retryRecap:true};
+  }
+  const followUp = !attachmentType && (continuation(message) || Boolean((previousUser || previousAnswer) && intent?.reuse));
   const effectiveQuery = followUp && previousUser ? override(previousUser,message) : message;
   // Only a format-only continuation can export existing content unchanged.
-  const exportOnly = followUp && Boolean(format) && formatOnly(message);
-  const previousDraft = followUp && (format || exportRequest(message)) && formatOnly(message) && state?.pendingFormat !== "generate" ? previousAnswer : undefined;
+  const exportOnly = followUp && Boolean(format) && intent?.reuse;
+  const previousDraft = followUp && intent?.reuse && state?.pendingFormat !== "generate" ? previousAnswer : undefined;
   const result = (task: TeachingTask): TeachingRoute => ({task, format, effectiveQuery,
-    ...(!format && exportRequest(message) && !["voice", "resources", "illustration", "poetry_cover"].includes(task) ? {pendingFormat: formatOnly(message) ? "reuse" : "generate"} : {}),
+    ...(!format && exportRequest(message) && !["voice", "resources", "illustration", "poetry_cover"].includes(task) ? {pendingFormat: previousDraft ? "reuse" : "generate"} : {}),
     ...(followUp ? {followUp: true} : {}), ...(previousDraft ? {previousDraft} : {}),
   });
   if (voiceCall) return {task: "voice", effectiveQuery, ...(followUp ? {followUp: true} : {})};

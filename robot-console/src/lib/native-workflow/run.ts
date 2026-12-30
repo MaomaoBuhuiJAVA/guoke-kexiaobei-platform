@@ -81,6 +81,19 @@ export async function runTeachingWorkflow(body:NativeChatBody, options:WorkflowO
   const history=cleanHistory(body.history, body.voiceCall);
   const voiceMode = body.voiceCall ? voiceReplyMode(message, history) : "brief";
   const state = body.voiceCall ? undefined : sanitizeTeachingState(body.workflowState);
+  // Keep the teacher's record separate from the model response. A failure must
+  // not restore the preceding activity or turn a diagnostic into an export.
+  let recapInput = "";
+  let recapQuery = message;
+  function retainRecap() {
+    if (recapInput && !result.workflowState?.draft) {
+      result.workflowState = {task:"recap", query:recapQuery, draft:recapInput, resourceIds:[]};
+      // Indent user text so links and images in an observation stay inert in Markdown.
+      result.reply = "复盘未完成。可复制以下原始记录，或发送“重新复盘”重试。\n\n" +
+        recapInput.replace(/^/gmu, "    ");
+    }
+    return result;
+  }
   const emit=(event:AiChatStreamEvent)=>{signal?.throwIfAborted();onEvent?.(event);};
   const emitText = (delta: string) => {result.reply += delta;emit({type: "delta", delta});};
   try {
@@ -98,6 +111,15 @@ export async function runTeachingWorkflow(body:NativeChatBody, options:WorkflowO
     }
     if(attachment) result.attachment={name:attachment.name,status:"uploaded",message:"附件已读取。"};
     const route=routeTeachingRequest({message,history,voiceCall:body.voiceCall,attachmentType:attachment?.type,state});
+    if (route.missingDraft) {
+      result.reply = "找不到与要求匹配的原稿。请先选择要导出的版本或粘贴原稿，再原样导出。";
+      return result;
+    }
+    const isRecap = route.task === "recap";
+    if (isRecap) {
+      recapQuery = route.effectiveQuery;
+      recapInput = attachment?.text || (route.retryRecap && state?.draft) || message;
+    }
     const storyContent = (route.task === "chat" || route.task === "voice") && requestsStoryContent(route.effectiveQuery);
     let visual="";
     if(attachment?.dataUrl) {
@@ -116,7 +138,7 @@ export async function runTeachingWorkflow(body:NativeChatBody, options:WorkflowO
     result.workflowState = {task: route.task, query: route.effectiveQuery, format: route.format, ...(attachmentEvidence ? {evidenceText: attachmentEvidence.slice(0, 50000)} : {})};
     const presentationRequest = route.format === "pptx" ? requestedPresentation(route.effectiveQuery) : undefined;
     const evidenceQuery=[route.effectiveQuery,visual.slice(0,1500)].filter(Boolean).join("\n");
-    const documentOnly = Boolean(route.previousDraft)
+    const documentOnly = isRecap || Boolean(route.previousDraft)
       || route.task === "document_analysis" && !/资料库|资源库|园本资料|园所资料|推荐资源/u.test(route.effectiveQuery);
     const needsResources=!documentOnly && route.task !== "chat" && (route.task!=="voice" || /科学诗|诗歌|童谣|诗|科学故事|实验|资源|视频|园所|幼儿园|朗读|朗诵|背诵/u.test(route.effectiveQuery));
     const highRiskFireTopic = /明火|火焰|燃烧|点火|着火|蜡烛|酒精灯|丁烷|火灾|用火|火.{0,5}(?:实验|科学|活动|危险|原理)|(?:实验|科学|活动|危险|原理).{0,5}火/u.test(message);
@@ -132,7 +154,12 @@ export async function runTeachingWorkflow(body:NativeChatBody, options:WorkflowO
     const siteQuery = !documentOnly && isSiteResourceQuery(route.effectiveQuery);
     const evidence=skipFireCatalog && !fireResourceLookup ? resourceEvidence([],message)
       : siteQuery ? await retrieveSiteResources(route.effectiveQuery, signal)
-      : needsResources ? await retrieveTeachingResources(evidenceQuery,{catalog,signal,resourceIds: followUpMedia ? state?.resourceIds : undefined}) : resourceEvidence([],message);
+      : needsResources ? await retrieveTeachingResources(evidenceQuery,{
+        catalog, signal, resourceIds: followUpMedia ? state?.resourceIds : undefined,
+        // First text turn may include the assistant's welcome message.
+        allowSemantic: route.task === "resources" && !route.followUp && !attachment && !body.documentUrl && !documentUrl
+          && !body.voiceCall && !attachmentEvidence && !state && history.length <= 1 && history[0]?.role !== "user",
+      }) : resourceEvidence([],message);
     result.workflowState.resourceIds = evidence.items.map(item => item.id);
     result.photos=evidence.photos;result.sources=evidence.sources;result.labLinks=evidence.labLinks;
     if (fireResourceLookup) {
@@ -234,7 +261,9 @@ export async function runTeachingWorkflow(body:NativeChatBody, options:WorkflowO
       + (summarizeSource ? "\n原文正文已由程序原样展示。本轮只输出教师要求的概括或摘要，严格遵守句数和篇幅；不要重复正文或输出标题。" : "")
       : taskPrompt(route.task, voiceMode) + (structured ? schemaPrompt(route.task) : "")
         + (presentationRequest && !structured ? presentationPrompt(presentationRequest) : "");
-    const messages:ModelMessage[]=[{role:"system",content:prompt},...history,{role:"user",content:currentInput}];
+    // Separate new classroom observations from unrelated earlier chats.
+    const modelHistory = isRecap && (!route.followUp || route.retryRecap) ? [] : history;
+    const messages:ModelMessage[]=[{role:"system",content:prompt},...modelHistory,{role:"user",content:currentInput}];
     if (sourceDraft) result.workflowState.draft = sourceDraft;
     if (sourcePrefix) {
       if (!route.format) emitText(sourcePrefix);
@@ -242,7 +271,7 @@ export async function runTeachingWorkflow(body:NativeChatBody, options:WorkflowO
     }
     const spokenStory = body.voiceCall && storyContent;
     const directAnswer = route.task === "chat" || route.task === "lesson" && !route.format && !/完整|详细|教案|教学设计|教学活动设计表|课件/u.test(message);
-    let generated=route.previousDraft || safeFireDraft || (sourceDraft && !summarizeSource ? sourceDraft : await completeModel({messages,signal,json:structured,voiceCall:body.voiceCall,voiceMode,preferTextModel:spokenStory,thinking:directAnswer ? false : undefined,maxTokens:body.voiceCall?(voiceMode === "content" ? 3000 : 600):route.task==="lesson"||route.format?6500:4000,
+    let generated=route.previousDraft || safeFireDraft || (sourceDraft && !summarizeSource ? sourceDraft : await completeModel({messages,signal,json:structured,voiceCall:body.voiceCall,voiceMode,preferTextModel:spokenStory,thinking:directAnswer || isRecap ? false : undefined,maxTokens:body.voiceCall?(voiceMode === "content" ? 3000 : 600):route.task==="lesson"||route.format?6500:4000,
       onDelta:!structured && !route.format && onEvent ? emitText : undefined,
     }));
     if (!route.previousDraft && route.task !== "document_analysis") generated = currentTeachingSiteLinks(generated);
@@ -255,7 +284,7 @@ export async function runTeachingWorkflow(body:NativeChatBody, options:WorkflowO
       if (parsed.kind !== kind && parsed.kind !== "degraded" && parsed.kind !== "error") {
         result.agentResult = failure("invalid_result", "模型返回了其他任务的结果，请重新生成。");
         result.reply = result.agentResult.message;
-        return result;
+        return retainRecap();
       }
       if (parsed.kind === "work_feedback") parsed.recommended_resources = parsed.recommended_resources.flatMap(resource => {
         const item = evidence.items.find(item => item.id === resource.resource_id || item.baseId === resource.resource_id || item.resources.some(media => media.id === resource.resource_id));
@@ -263,7 +292,7 @@ export async function runTeachingWorkflow(body:NativeChatBody, options:WorkflowO
       });
       result.agentResult=parsed;
       result.reply=structuredReply(parsed);
-      if(parsed.kind==="degraded"||parsed.kind==="error")return result;
+      if(parsed.kind==="degraded"||parsed.kind==="error")return retainRecap();
       generated = structuredDraft(parsed);
     } else result.reply=body.voiceCall?normalizeVoiceCallReply(generated, voiceMode):generated;
     result.workflowState.draft = generated;
@@ -287,6 +316,7 @@ export async function runTeachingWorkflow(body:NativeChatBody, options:WorkflowO
     const message=error instanceof ModelUnavailableError || error instanceof PresentationPageCountError ? error.message :code==="attachment_unavailable"?"附件未能完整读取，请检查格式后重新上传。":"本次生成未完成，请重试；已完成的文字内容会保留。";
     result.agentResult=failure(code,message);result.reply=result.reply||message;
     options.onFailure?.(result.agentResult,error);
+    if (recapInput) return retainRecap();
     if (!result.workflowState?.draft && state) result.workflowState = state;
     if((body.attachment || documentUrl)&&!result.attachment)result.attachment={name:body.attachment?.name || "在线文档",status:"unavailable",message};
     return result;

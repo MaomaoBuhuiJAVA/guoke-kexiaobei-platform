@@ -8,6 +8,7 @@ import { GET } from "@/../app/api/ai-chat/artifact/route";
 import { readAiChatResponse } from "@/lib/ai-chat-stream";
 import { buildAiChatDocumentDownloadUrl } from "@/lib/ai-chat-download";
 import JSZip from "jszip";
+import { textWordBlob } from "../local-teaching-file";
 
 let directory = "";
 beforeEach(async () => {
@@ -18,6 +19,16 @@ beforeEach(async () => {
   vi.stubGlobal("location", {origin: "http://localhost"});
 });
 afterEach(async () => {vi.unstubAllEnvs();vi.unstubAllGlobals();await rm(directory, {recursive: true, force: true});});
+
+it("本地原样下载保留选中的回复与段落，不发起生成请求", async () => {
+  const provider = vi.fn();
+  vi.stubGlobal("fetch", provider);
+  const word = await textWordBlob("第一版 <材料> & 说明\n24 人、6 组，20 分钟");
+  const xml = await (await JSZip.loadAsync(await word.arrayBuffer())).file("word/document.xml")!.async("string");
+  expect(xml).toContain("第一版 &lt;材料&gt; &amp; 说明");
+  expect(xml).toContain("24 人、6 组，20 分钟");
+  expect(provider).not.toHaveBeenCalled();
+});
 
 const draft = "# 磁铁探究\n## 活动目标\n观察磁铁吸引铁钉。\n\n| 观察对象 | 结果 |\n| --- | --- |\n| 铁钉 | 被吸引 |\n| 木块 | 没被吸引 |";
 
@@ -142,4 +153,33 @@ it("keeps source links intact through repeated exports of an extracted document"
     const extracted = await extractAttachment(new File([await download.arrayBuffer()], file.name, {type: file.mimeType}));
     expect(extracted.text.replace(/\s/gu, "")).toContain(original);
   }
+});
+
+it("exports the exact lesson despite a titled long follow-up and preserves key form fields", async () => {
+  const query = "设计中班科学教案《橡皮泥的沉浮》，20分钟。";
+  const selected = "# 中班《橡皮泥的沉浮》\n## 活动目标\n比较两个结果。\n## 重难点\n保持材料等重。\n## 活动准备\n6 盆水和 24 块橡皮泥。\n## 教师与幼儿活动过程\n第一步，先猜再试。\n## 安全与清理\n收好材料。";
+  const fetcher = vi.fn(async()=>Response.json({choices:[{message:{content:"延长到30分钟，加积木。"}}]}));
+  vi.stubGlobal("fetch", fetcher);
+  const result = await runTeachingWorkflow({message:"保持刚才的中班《橡皮泥的沉浮》教案内容不变，导出为Word文档",workflowState:{task:"lesson",query,draft:selected}},{catalog:[]});
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(result.reply).toBe(selected);
+  const download = await GET(new Request(`http://localhost${result.files![0].url}`));
+  const xml = await (await JSZip.loadAsync(await download.arrayBuffer())).file("word/document.xml")!.async("string");
+  const rows = xml.match(/<w:tr>[\s\S]*?<\/w:tr>/gu)!;
+  expect(rows[2]).toContain("保持材料等重。");
+  expect(rows[3]).toContain("6 盆水和 24 块橡皮泥。");
+  expect(rows[3]).not.toContain("先猜再试");
+  expect(rows[4]).toContain("先猜再试");
+  expect(xml).toContain("20分钟");
+  expect(xml).toContain("收好材料");
+  expect(xml).not.toContain("积木");
+});
+
+it.each(["原样导出Word","请原样导出《另一个主题》为Word"])("does not invent a draft for %s", async request => {
+  const fetcher = vi.fn(async()=>Response.json({choices:[{message:{content:"误生成的新稿件"}}]}));
+  vi.stubGlobal("fetch",fetcher);
+  const result = await runTeachingWorkflow({message:request,workflowState:request.includes("《") ? {task:"lesson",query:"生成沉浮教案",draft:"沉浮教案"} : undefined},{catalog:[]});
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(result.files).toEqual([]);
+  expect(result.reply).toContain("原稿");
 });

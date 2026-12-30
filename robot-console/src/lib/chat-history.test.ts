@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {clearChatHistory, readChatHistory, writeChatHistory, type StoredChatMessage} from "./chat-history";
+import {accountChatKey, clearChatHistory, readChatHistory, writeChatHistory, type StoredChatMessage} from "./chat-history";
 
 function createStorage() {
   const values = new Map<string, string>();
@@ -11,6 +11,21 @@ function createStorage() {
 }
 
 describe("chat history persistence", () => {
+  it("keeps account histories apart, never restores shared legacy history for visitors", () => {
+    const storage=createStorage();
+    const a=accountChatKey("a")!, b=accountChatKey("b")!;
+    expect(accountChatKey(undefined)).toBeNull();
+    expect(accountChatKey("public-participant")).toBeNull();
+    writeChatHistory([{id:1, role:"user", text:"旧设备"}], undefined, storage);
+    expect(readChatHistory(a,storage)).toEqual([]);
+    writeChatHistory([{id:1,role:"user",text:"A"}],a,storage);
+    expect(readChatHistory(b,storage)).toEqual([]);
+    writeChatHistory([{id:1,role:"user",text:"B"}],b,storage);
+    clearChatHistory(a,storage);
+    expect(readChatHistory(a,storage)).toEqual([]);
+    expect(readChatHistory(b,storage)[0].text).toBe("B");
+  });
+
   it("restores completed messages and excludes transient chat state", () => {
     const storage = createStorage();
     const messages = [

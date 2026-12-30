@@ -7,7 +7,7 @@ import { createShadowWorld, SHADOW_ROUNDS, type ShadowState } from "@/lib/scienc
 import { useGameReward } from "./useGameReward";
 import styles from "./ShadowGame.module.css";
 
-const initialState: ShadowState = { round: 0, matched: false, complete: false, selected: "ball", message: "拖动小球，让墙上的影子填进橙色框。" };
+const initialState: ShadowState = { fixed: null, round: 0, matched: false, complete: false, selected: "ball", message: "拖动小球，让墙上的影子填进橙色框。" };
 
 export function ShadowGame() {
   const { reward, pending, award, clearReward } = useGameReward("shadow");
@@ -31,15 +31,22 @@ export function ShadowGame() {
 
   return <section className={styles.game}>
     <div className={styles.topline}><div><p className={styles.kicker}>动手实验 · 03</p><h1>影子工坊</h1></div><button type="button" className={styles.reset} onClick={reset} aria-label="重新开始影子工坊" title="重新开始"><RotateCcw size={19} strokeWidth={1.7} /></button></div>
-    <p className={styles.subtitle}>一束光，一个小球。让影子填进墙上的橙色框。</p>
-    <div className={styles.rounds} aria-label={`第 ${state.round + 1} 关，共 ${SHADOW_ROUNDS.length} 关`}><span>{String(state.round + 1).padStart(2, "0")} / 03</span><strong>{SHADOW_ROUNDS[state.round].title}</strong><div aria-hidden="true">{SHADOW_ROUNDS.map((round, i) => <i key={round.title} data-done={i < state.round || i === state.round && state.matched} />)}</div></div>
-    <div className={styles.scene}><canvas ref={canvasRef} className={styles.canvas} width={560} height={460} tabIndex={0} aria-label="影子实验台：左边可上下滑动灯光，中间可拖动小球，右侧墙面显示影子与橙色目标框" aria-describedby="shadow-help" /></div>
+    <p className={styles.subtitle}>{state.fixed ? "实验不计分。切回自由挑战，会回到刚才的摆放位置。" : "一束光，一个小球。让影子填进墙上的橙色框。"}</p>
+    {!state.matched && <div className={styles.modes} role="group" aria-label="影子实验方式">
+      {([null, "light", "ball"] as const).map(value => <button
+        key={value ?? "challenge"} type="button" aria-pressed={state.fixed === value}
+        onClick={() => worldRef.current?.setFixed(value)}
+      >{value === null ? "自由挑战" : value === "light" ? "固定灯" : "固定球"}</button>)}
+    </div>}
+    {state.fixed ? <p className={styles.question} id="shadow-experiment">{state.fixed === "light" ? "只左右移动球，影子什么时候最大？" : "只上下移动灯，影子往哪边走？"}</p>
+      : <div className={styles.rounds} aria-label={`第 ${state.round + 1} 关，共 ${SHADOW_ROUNDS.length} 关`}><span>{String(state.round + 1).padStart(2, "0")} / 03</span><strong>{SHADOW_ROUNDS[state.round].title}</strong><div aria-hidden="true">{SHADOW_ROUNDS.map((round, i) => <i key={round.title} data-done={i < state.round || i === state.round && state.matched} />)}</div></div>}
+    <div className={styles.scene}><canvas ref={canvasRef} className={styles.canvas} width={560} height={460} tabIndex={0} aria-label={state.fixed ? "影子实验台" : "影子实验台：左边可上下滑动灯光，中间可拖动小球，右侧墙面显示影子与橙色目标框"} aria-describedby="shadow-help" /></div>
     <p className={styles.feedback} role="status" data-matched={state.matched}>{state.matched ? <Check size={17} /> : <Move size={17} strokeWidth={1.5} />}<span>{state.message}</span></p>
     {state.matched && !state.complete && <button type="button" className={styles.next} onClick={() => worldRef.current?.next()}>试试下一个影子 <ArrowRight size={17} /></button>}
     {pending && <p role="status">三个影子都对准了，正在保存记录…</p>}
     {reward && <div className={styles.result}><div><span>三个影子，都对准了</span><strong>{reward.pending ? "待同步" : reward.confirmed ? "已同步" : <>+{reward.points}<small> 分</small></>}</strong><p>{reward.reason}</p></div><div className={styles.resultActions}><button type="button" onClick={reset}>再玩一次 <RotateCcw size={15} /></button><Link href="/games">玩别的实验 <ArrowRight size={15} /></Link></div></div>}
-    <div className={styles.hint}><span>动手试试</span><p>把小球往灯边挪，影子会变大；往墙边挪，影子会变小。也可以上下移动灯，看看影子走向哪里。</p></div>
-    <details className={styles.keyboard}><summary>键盘操作</summary><p id="shadow-help">聚焦实验台后，按 1 选择小球、按 2 选择灯光，用方向键移动。橙色框是目标；对准后停留片刻即可完成这一关。</p></details>
+    {!state.fixed && <div className={styles.hint}><span>动手试试</span><p>把小球往灯边挪，影子会变大。往墙边挪，影子会变小。也可以上下移动灯，看看影子走向哪里。</p></div>}
+    <details className={styles.keyboard}><summary>键盘操作</summary><p id="shadow-help">{state.fixed ? state.fixed === "light" ? "聚焦实验台后，用左右方向键移动小球。" : "聚焦实验台后，用上下方向键移动灯。" : "聚焦实验台后，按 1 选择小球、按 2 选择灯光，用方向键移动。橙色框是目标，对准后停留片刻即可完成这一关。"}</p></details>
     <p className={styles.note}>这是从侧面观察光路的简化实验，使用点光源和不透明小球。</p>
   </section>;
 }

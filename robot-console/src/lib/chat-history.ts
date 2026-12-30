@@ -4,6 +4,20 @@ import type { ScienceLabLink } from "./science-lab-links";
 
 export const CHAT_HISTORY_STORAGE_KEY = "kexiaobei-chat-history-v1";
 
+// Never infer the owner of v1 entries written on a shared device.
+export function accountChatKey(accountId?: string) {
+  return accountId && accountId !== "public-participant"
+    ? "kexiaobei-chat-history-v2:" + accountId : null;
+}
+
+export const CHAT_SIGN_OUT = "guoke:chat-sign-out";
+export function endChatSession(accountId?: string) {
+  const key = accountChatKey(accountId);
+  if (!key || typeof window === "undefined") return;
+  clearChatHistory(key);
+  window.dispatchEvent(new CustomEvent(CHAT_SIGN_OUT, { detail: key }));
+}
+
 export type StoredChatMessage = {
   id: number;
   role: "user" | "assistant";
@@ -62,7 +76,10 @@ function normalizeMessage(value: unknown): StoredChatMessage | null {
   }
 
   if (value.agentResult !== undefined) message.agentResult = value.agentResult as AgentResult;
-  if (Array.isArray(value.files)) message.files = value.files as AiChatOutputFile[];
+  if (Array.isArray(value.files)) {
+    const files = (value.files as AiChatOutputFile[]).filter(file => typeof file?.url === "string" && !file.url.startsWith("blob:"));
+    if (files.length) message.files = files;
+  }
   return message;
 }
 

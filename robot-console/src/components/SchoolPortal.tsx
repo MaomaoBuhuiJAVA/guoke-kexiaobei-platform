@@ -1,5 +1,7 @@
 "use client";
 
+import { endChatSession } from "@/lib/chat-history";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -156,7 +158,8 @@ export function SchoolPortal({ data, initialUser }: Props) {
   }
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    const response = await fetch("/api/auth/logout", { method: "POST" });
+    if (response.ok) endChatSession(user?.id);
     setUser(null);
     pushToast("已退出登录");
   }
@@ -465,7 +468,7 @@ export function SchoolPortal({ data, initialUser }: Props) {
       </Dialog>
 
       {toast ? <div className="home-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-[8px] bg-[#21312e] px-5 py-3 text-sm text-white shadow-xl">{toast}</div> : null}
-      <SciencePet />
+      <SciencePet accountId={user?.id} />
     </div>
   );
 }

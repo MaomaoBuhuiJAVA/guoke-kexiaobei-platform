@@ -1,5 +1,7 @@
 "use client";
 
+import { endChatSession } from "@/lib/chat-history";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -141,6 +143,7 @@ export function AuthPanel({ initialUser, initialMode = "login", returnTo, smsAva
         clearPasswords(); setSmsValues({}); setUser(null); setMode("login");
         setFeedback({kind: "success", text: "密码已重置，请使用新密码登录。"}); router.refresh();
       } else if (data?.requiresLogin && ((isRegister && data.registered) || ((isPhone || isPassword || isUsername) && data.ok))) {
+        endChatSession(user?.id);
         if (isPhone) setForm(current => ({...current, phone: form.phone.trim()}));
         setUser(null); setSmsValues({});
         clearPasswords();
@@ -183,6 +186,7 @@ export function AuthPanel({ initialUser, initialMode = "login", returnTo, smsAva
     try {
       const response = await withAuthRequestTimeout((signal) => fetch("/api/auth/logout", { method: "POST", signal }));
       if (!response.ok) throw new Error("Logout failed");
+      endChatSession(user?.id);
       setUser(null);
       setMode("login");
       setSmsValues({});

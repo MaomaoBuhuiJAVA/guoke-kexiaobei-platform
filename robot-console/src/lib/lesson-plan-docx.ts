@@ -48,13 +48,13 @@ function canonicalSection(value: string) {
     .replace(/\s+/gu, "");
   if (/^(活动目标|教学目标|目标|活动目的)$/u.test(label)) return "goals" as const;
   if (/^(活动准备|准备|材料准备|材料)$/u.test(label)) return "preparation" as const;
-  if (/^(活动内容|活动过程|教学过程|活动流程|过程|核心过程)$/u.test(label)) return "activity" as const;
+  if (/^(活动内容|活动过程|教师与幼儿活动过程|教学过程|活动流程|过程|核心过程)$/u.test(label)) return "activity" as const;
   if (/^(活动反思|教学反思|反思)$/u.test(label)) return "reflection" as const;
-  if (/^(重点难点|重点和难点|重点|难点)$/u.test(label)) return "keyPoints" as const;
+  if (/^(重难点|重点难点|重点和难点|重点|难点)$/u.test(label)) return "keyPoints" as const;
   if (/^领域$/u.test(label)) return "field" as const;
   if (/^来源$/u.test(label)) return "source" as const;
   if (/^(教学活动|活动名称)$/u.test(label)) return "activityName" as const;
-  if (/^(备注|活动提示|延伸与安全提示|安全提示)$/u.test(label)) return "notes" as const;
+  if (/^(备注|活动提示|延伸与安全提示|安全提示|安全与清理)$/u.test(label)) return "notes" as const;
   return null;
 }
 

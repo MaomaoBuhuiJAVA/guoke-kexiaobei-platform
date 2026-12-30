@@ -29,13 +29,15 @@ export function shadowMatches(light: ShadowPoint, ball: ShadowPoint, round: numb
   return !!projection && !!target && Math.abs(projection.center - target.center) < 13 && Math.abs(projection.halfHeight - target.halfHeight) < Math.max(8, target.halfHeight * .15);
 }
 
-export type ShadowState = { round: number; matched: boolean; complete: boolean; message: string; selected: "ball" | "light" };
+export type ShadowState = { fixed: "ball" | "light" | null; round: number; matched: boolean; complete: boolean; message: string; selected: "ball" | "light" };
 
 export function createShadowWorld(canvas: HTMLCanvasElement, onState: (state: ShadowState) => void) {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("这个浏览器暂时无法打开影子实验台");
   const light = { x: 70, y: 250 };
   const ball = { x: 326, y: 305 };
+  let fixed: ShadowState["fixed"] = null;
+  let challenge: { ball: ShadowPoint; lightY: number; selected: ShadowState["selected"]; message: string } | null = null;
   let round = 0;
   let matched = false;
   let held: "ball" | "light" | null = null;
@@ -51,7 +53,7 @@ export function createShadowWorld(canvas: HTMLCanvasElement, onState: (state: Sh
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
   function emit() {
-    const state: ShadowState = { round, matched, complete: round === SHADOW_ROUNDS.length - 1 && matched, message: lastInput, selected };
+    const state: ShadowState = { fixed, round, matched, complete: round === SHADOW_ROUNDS.length - 1 && matched, message: lastInput, selected };
     const signature = JSON.stringify(state);
     if (signature !== lastState) { lastState = signature; onState(state); }
     canvas.dataset.round = String(round + 1);
@@ -63,12 +65,46 @@ export function createShadowWorld(canvas: HTMLCanvasElement, onState: (state: Sh
     const rect = canvas.getBoundingClientRect();
     return { x: (event.clientX - rect.left) / rect.width * 560, y: (event.clientY - rect.top) / rect.height * 460 };
   }
+  function lockHint() {
+    return fixed === "light" ? "灯已固定，请左右移动小球，看看影子大小怎么变。" : "球已固定，请上下移动灯，看看影子往哪里走。";
+  }
+  function setFixed(next: ShadowState["fixed"]) {
+    if (destroyed || matched || fixed === next) return;
+    end();
+    matchingSince = 0;
+    // Keep the current challenge separate from the unscored comparison.
+    if (!fixed) challenge = {ball: {...ball}, lightY: light.y, selected, message: lastInput};
+    fixed = next;
+    if (fixed) {
+      selected = fixed === "light" ? "ball" : "light";
+      lastInput = lockHint();
+    } else if (challenge) {
+      Object.assign(ball, challenge.ball);
+      light.y = challenge.lightY;
+      selected = challenge.selected;
+      lastInput = challenge.message;
+      challenge = null;
+    }
+    emit();
+  }
   function place(which: "ball" | "light", p: ShadowPoint) {
     if (![p.x, p.y].every(Number.isFinite) || matched) return;
+    if (fixed === which) return;
+    const before = fixed && projectShadow(light, ball);
+    if (fixed === "light") p = {x:p.x, y:ball.y};
     if (which === "ball") { ball.x = Math.max(171, Math.min(399, p.x)); ball.y = Math.max(104, Math.min(388, p.y)); }
     else light.y = Math.max(104, Math.min(386, p.y));
     selected = which;
     const shadow = projectShadow(light, ball)!;
+    if (before) {
+      if (shadow.top > 419 || shadow.bottom < 66) lastInput = "影子移出墙面了，往回移动一点。";
+      else if (fixed === "light") lastInput = shadow.halfHeight === before.halfHeight ? lockHint()
+        : shadow.halfHeight > before.halfHeight ? "小球靠近灯，影子变大了。" : "小球远离灯，影子变小了。";
+      else lastInput = shadow.center === before.center ? lockHint()
+        : shadow.center < before.center ? "灯向下移动，影子向上移动。" : "灯向上移动，影子向下移动。";
+      emit();
+      return;
+    }
     const target = SHADOW_ROUNDS[round];
     if (Math.abs(shadow.halfHeight - target.halfHeight) > Math.max(8, target.halfHeight * .15)) lastInput = shadow.halfHeight < target.halfHeight ? "影子还小一点，把小球往灯光靠近。" : "影子有点大，把小球往墙面靠近。";
     else if (shadow.center < target.center - 13) lastInput = "大小差不多了，把小球轻轻往下移。";
@@ -87,13 +123,14 @@ export function createShadowWorld(canvas: HTMLCanvasElement, onState: (state: Sh
     const p = position(event);
     const which = Math.hypot(p.x - ball.x, p.y - ball.y) < 45 ? "ball" : Math.hypot(p.x - light.x, p.y - light.y) < 45 ? "light" : null;
     if (!which) return;
+    if (which === fixed) { event.preventDefault(); lastInput = lockHint(); emit(); return; }
     paused = false;
     event.preventDefault();
     canvas.focus({ preventScroll: true }); held = which; selected = which; pointer = event.pointerId;
     const origin = which === "ball" ? ball : light;
     offset = { x: p.x - origin.x, y: p.y - origin.y };
     try { canvas.setPointerCapture(event.pointerId); } catch { /* Window release handlers also end a gesture. */ }
-    lastInput = which === "ball" ? "左右移动改变大小，上下移动改变位置。" : "上下移动灯光，看看影子往哪边走。"; emit();
+    lastInput = fixed ? lockHint() : which === "ball" ? "左右移动改变大小，上下移动改变位置。" : "上下移动灯光，看看影子往哪边走。"; emit();
   }
   function move(event: PointerEvent) {
     if (event.pointerId !== pointer || !held) return;
@@ -105,11 +142,14 @@ export function createShadowWorld(canvas: HTMLCanvasElement, onState: (state: Sh
   function resume() { paused = false; matchingSince = 0; }
   function visibility() { if (document.hidden) pause(); else resume(); }
   function key(event: KeyboardEvent) {
+    if (fixed && (event.key === "1" || event.key === "2")) {
+      event.preventDefault(); lastInput = lockHint(); emit(); return;
+    }
     if (event.key === "1" || event.key === "2") { event.preventDefault(); selected = event.key === "1" ? "ball" : "light"; lastInput = `已选择${selected === "ball" ? "小球" : "灯光"}，用方向键移动。`; emit(); return; }
     const delta: Record<string, ShadowPoint> = { ArrowLeft: { x: -8, y: 0 }, ArrowRight: { x: 8, y: 0 }, ArrowUp: { x: 0, y: -8 }, ArrowDown: { x: 0, y: 8 } };
     if (delta[event.key]) { event.preventDefault(); const origin = selected === "ball" ? ball : light; place(selected, { x: origin.x + delta[event.key].x, y: origin.y + delta[event.key].y }); }
   }
-  function resetPositions() { light.y = 250; ball.x = 326; ball.y = 305; selected = "ball"; matchingSince = 0; matched = false; lastInput = "拖动小球，让墙上的影子填进橙色框。"; }
+  function resetPositions() { fixed = null; challenge = null; light.y = 250; ball.x = 326; ball.y = 305; selected = "ball"; matchingSince = 0; matched = false; lastInput = "拖动小球，让墙上的影子填进橙色框。"; }
   function rounded(x: number, y: number, w: number, h: number, r: number) { ctx!.beginPath(); ctx!.roundRect(x, y, w, h, r); }
   function resize() { const ratio = Math.min(devicePixelRatio || 1, 2); const width = canvas.getBoundingClientRect().width; canvas.width = Math.max(1, Math.round(width * ratio)); canvas.height = Math.max(1, Math.round(width / 560 * 460 * ratio)); }
   const observer = new ResizeObserver(resize); observer.observe(canvas); resize();
@@ -129,7 +169,9 @@ export function createShadowWorld(canvas: HTMLCanvasElement, onState: (state: Sh
     ctx.strokeStyle = "#f7d88a2c"; ctx.setLineDash([4, 7]); ctx.beginPath(); ctx.moveTo(light.x, light.y); ctx.lineTo(496, shadow.top); ctx.moveTo(light.x, light.y); ctx.lineTo(496, shadow.bottom); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
     rounded(482, 63, 43, 359, 10); ctx.fillStyle = "#d9d5c5"; ctx.fill(); ctx.strokeStyle = "#f3ebd4"; ctx.lineWidth = 1; ctx.stroke();
     ctx.save(); rounded(485, 66, 37, 353, 8); ctx.clip(); ctx.fillStyle = "#263245cc"; ctx.fillRect(485, shadow.top, 37, shadow.bottom - shadow.top); ctx.restore();
-    const target = SHADOW_ROUNDS[round]; rounded(479, target.center - target.halfHeight, 49, target.halfHeight * 2, 9); ctx.strokeStyle = matched ? "#a5d1ba" : "#f5a276"; ctx.lineWidth = 3; ctx.setLineDash(matched ? [] : [6, 5]); ctx.stroke(); ctx.setLineDash([]);
+    if (!fixed) {
+      const target = SHADOW_ROUNDS[round]; rounded(479, target.center - target.halfHeight, 49, target.halfHeight * 2, 9); ctx.strokeStyle = matched ? "#a5d1ba" : "#f5a276"; ctx.lineWidth = 3; ctx.setLineDash(matched ? [] : [6, 5]); ctx.stroke(); ctx.setLineDash([]);
+    }
     // Rail and sliding light source.
     ctx.strokeStyle = "#657084"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(58, 89); ctx.lineTo(58, 395); ctx.stroke();
     for (let y = 100; y < 393; y += 16) { ctx.strokeStyle = "#556276"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(46, y); ctx.lineTo(53, y); ctx.stroke(); }
@@ -146,7 +188,7 @@ export function createShadowWorld(canvas: HTMLCanvasElement, onState: (state: Sh
   function loop(time: number) {
     if (destroyed) return;
     if (!document.hidden) {
-      if (!paused && !held && !matched && shadowMatches(light, ball, round)) {
+      if (!fixed && !paused && !held && !matched && shadowMatches(light, ball, round)) {
         matchingSince ||= time;
         if (time - matchingSince >= 650) { matched = true; matchingSince = 0; lastInput = SHADOW_ROUNDS[round].discovery; emit(); }
       } else matchingSince = 0;
@@ -158,6 +200,7 @@ export function createShadowWorld(canvas: HTMLCanvasElement, onState: (state: Sh
   window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); window.addEventListener("blur", pause); window.addEventListener("pagehide", pause); window.addEventListener("focus", resume); window.addEventListener("pageshow", resume); document.addEventListener("visibilitychange", visibility);
   frame = requestAnimationFrame(loop); emit();
   return {
+    setFixed,
     reset() { if (destroyed) return; end(); round = 0; resetPositions(); emit(); },
     next() { if (destroyed || !matched || round >= SHADOW_ROUNDS.length - 1) return; end(); round++; resetPositions(); emit(); },
     destroy() { if (destroyed) return; destroyed = true; cancelAnimationFrame(frame); observer.disconnect(); end(); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("lostpointercapture", up); canvas.removeEventListener("keydown", key); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); window.removeEventListener("blur", pause); window.removeEventListener("pagehide", pause); window.removeEventListener("focus", resume); window.removeEventListener("pageshow", resume); document.removeEventListener("visibilitychange", visibility); },

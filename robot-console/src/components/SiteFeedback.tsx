@@ -1,6 +1,7 @@
 "use client";
 
 import {useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent} from "react";
+import {usePathname} from "next/navigation";
 import {MessageSquareText, X} from "lucide-react";
 import styles from "./SiteFeedback.module.css";
 import {SiteErrorReportSettings} from "./SiteErrorReportSettings";
@@ -17,6 +18,8 @@ function remember(area: "localStorage" | "sessionStorage") {
 const clientGuide = () => !hasPreference("localStorage") && !hasPreference("sessionStorage");
 
 export function SiteFeedback() {
+  const pathname = usePathname();
+  const inGames = pathname === "/games" || pathname.startsWith("/games/");
   const shouldShowGuide = useSyncExternalStore(subscribe, clientGuide, serverGuide);
   const [closedGuide, setClosedGuide] = useState(false);
   const [never, setNever] = useState(false);
@@ -77,8 +80,8 @@ export function SiteFeedback() {
   }
 
   return (
-    <aside className={styles.dock} aria-label="网站反馈">
-      {shouldShowGuide && !closedGuide && (
+    <aside className={styles.dock} data-inline={pathname.startsWith("/games/play/")} aria-label="网站反馈">
+      {!inGames && shouldShowGuide && !closedGuide && (
         <section className={styles.guide} aria-labelledby={`${id}-guide`}>
           <div className={styles.kicker}>园所意见箱</div>
           <h2 id={`${id}-guide`}>有什么想改进的？</h2>

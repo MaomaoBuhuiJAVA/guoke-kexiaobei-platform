@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import packaged from "@/data/science-knowledge.json";
 import { selectTeachingResources, resourceEvidence } from "./resources";
 import type { ScienceKnowledgeItem } from "@/lib/science-types";
 
@@ -14,6 +15,25 @@ const fixture = (id:string, title:string, category:string, ageLabel:string, seme
 const items = [fixture("A","会跳舞的纸片","科学实验","中班","中班上册","磁力"),fixture("B","小磁铁","科学诗","小班","小班上册","磁力"),fixture("C","小磁铁","科学诗","小班","小班下册","磁力"),fixture("D","小水滴","科学诗","小班","小班上册","水")];
 
 describe("grounded catalog selection",()=>{
+  const catalog = packaged as unknown as ScienceKnowledgeItem[];
+  it("matches a topic with a declarative introduction and keeps identifiers stable", () => {
+    const wind = selectTeachingResources(catalog, "小班关于风的科学诗");
+    expect(wind.some(x=>x.title==="风爷爷的玩具")).toBe(true);
+    for (const query of ["小班科学诗，主题是风", "小班科学诗，主题：风", "小班科学诗，以风为主题"]) {
+      expect(selectTeachingResources(catalog, query)).toEqual(wind);
+    }
+    expect(resourceEvidence(wind, "").reply).not.toContain("小班 · 小班");
+    expect(resourceEvidence([items[1]], "").reply).toContain("小班上册");
+  });
+  it.each(["找中班油和水为什么混不到一起的科学实验","找中班油水分离实验","中班科学实验：水和油为什么不相溶"])("finds the oil-water activity for %s", query=>{
+    expect(selectTeachingResources(catalog, query).map(item=>item.title)).toEqual(["水油分离实验"]);
+  });
+  it("rejects accidental two-character overlaps and preserves exact title constraints", () => {
+    expect(selectTeachingResources(catalog, "请复盘这次中班沉浮实验。仅有两条观察记录：第一组把球捏成船后浮起来；第二组船进水后沉了。没有其他记录。请区分观察与推测，给出下一次只改变一个条件的验证方法，不推测儿童能力。")).toEqual([]);
+    expect(selectTeachingResources(catalog, "找中班《油和水为什么混不到一起》的科学实验")).toEqual([]);
+    expect(selectTeachingResources(catalog, "找小班水油分离实验")).toEqual([]);
+    expect(selectTeachingResources(catalog, "找《月亮上修风车》的实验视频")).toEqual([]);
+  });
   it("requires a single-character topic to match rather than selecting every poem", () => {
     expect(selectTeachingResources(items, "找小班水的科学诗").map(item => item.id)).toEqual(["D"]);
     expect(selectTeachingResources(items, "找小班风的科学诗")).toEqual([]);

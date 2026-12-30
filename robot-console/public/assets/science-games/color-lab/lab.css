@@ -12,3 +12,10 @@
 @media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr) 235px;gap:14px}.arena{height:440px}}@media(max-width:820px){.layout{grid-template-columns:1fr}.records{max-height:240px}.blank{padding:16px 0}.blank svg{width:45px;height:36px}.notebook-head{min-height:64px}.shell{padding-top:24px}}
 @media(max-width:590px){.topbar{height:58px;padding:0 12px}.header-label{display:none}.shell{padding:22px 10px 24px}.heading{margin:0 1px 16px}.eyebrow{font-size:11px;margin-bottom:4px}h1{font-size:26px}.toolbar{gap:5px}.tool{padding:0;width:39px;min-height:39px}.tool span{display:none}.arena{height:457px}.bench-head,.bench-foot{min-height:44px;padding:8px 12px}.bench-foot{font-size:12px}.cup-text{font-size:11px}.toast{top:10px;right:10px}.back{font-size:12px;padding:6px 8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.notebook-actions{padding:4px 14px 13px;text-align:center}
+.notebook-actions button,.notebook-actions textarea{width:100%;border:1px solid #bfdbcb;border-radius:6px;font-size:14px}
+.notebook-actions button{min-height:44px;background:#edf5ef;color:var(--green);font-weight:700}
+.notebook-actions button:not(:disabled):hover{background:#dff1e4}
+.notebook-actions p{color:var(--muted);font-size:12px;margin:7px 0 0}
+.notebook-actions p:empty{display:none}
+.notebook-actions textarea{padding:8px;resize:vertical;margin-top:6px;color:var(--ink);font-family:inherit}

@@ -41,6 +41,12 @@
       <aside class="notebook" aria-label="配色笔记">
         <div class="notebook-head"><div class="book-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2ZM8 7h8m-8 4h5"/></svg></div><div><p>实验记录</p><h2>配色笔记</h2></div><span id="logCount">00</span></div>
         <div id="records" class="records"></div>
+        <div class="notebook-actions">
+          <button type="button" id="copyNotes" disabled>复制配色笔记</button>
+          <p id="copyStatus" role="status"></p>
+          <textarea id="manualNotes" aria-label="手动复制配色笔记" rows="5" readonly hidden></textarea>
+          <p id="saveHint">仅在本标签页暂存，重置后清空。</p>
+        </div>
         <div class="notebook-foot"><span></span> 水彩混色模拟 <span></span></div>
       </aside>
     </div>

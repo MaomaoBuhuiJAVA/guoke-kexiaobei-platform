@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { stripTypeScriptTypes } from "node:module";
 
 const component = fs.readFileSync(path.resolve("src/components/SciencePet.tsx"), "utf8").replace(/\r\n/g, "\n");
 const styles = fs.readFileSync(path.resolve("app/globals.css"), "utf8").replace(/\r\n/g, "\n");
@@ -41,46 +43,49 @@ test("collects required creation details in a dialog before sending to the assis
   assert.match(component, /creationDialog/);
 });
 
-test("submits a completed creation form through the chat pipeline without refilling the composer", () => {
-  const submitCreationDialog = component.match(
-    /function submitCreationDialog\(event: FormEvent<HTMLFormElement>\) \{[\s\S]*?\n  \}\n\n  function handleAttachmentChange/,
-  )?.[0] ?? "";
+// Run the production form handler in isolation. Its contract should not depend
+// on which handler happens to be declared next, or on that handler being async.
+const submitSource = component.match(/  function submitCreationDialog\([^\n]+[\s\S]*?\n  \}/)?.[0];
+const defaults = component.match(/const emptyCreationForm: CreationFormState = \{[\s\S]*?\n\};/)?.[0];
+assert.ok(submitSource && defaults);
+function submitPlan(fields = {}) {
+  const calls = [];
+  const submit = runInNewContext(stripTypeScriptTypes(defaults + "\nconst creationForm = {...emptyCreationForm,...values};\n" + submitSource + "\nsubmitCreationDialog"), {
+    creationDialog:"plan", selectedAttachment:null,
+    values:{topic:"  橡皮泥的沉浮  ",ageGroup:"中班",duration:"20 分钟",...fields},
+    setCreationDialog:value=>calls.push(["dialog",value]),
+    setCreationDialogError:value=>calls.push(["error",value]),
+    sendMessage:(prompt,options)=>calls.push(["send",prompt,options]),
+  });
+  submit({preventDefault:()=>calls.push(["prevent"])});
+  assert.deepEqual(calls.map(call=>call[0]),["prevent","dialog","error","send"]);
+  assert.equal(calls[1][1],null);
+  assert.equal(calls[2][1],"");
+  return {prompt:calls[3][1],options:calls[3][2]};
+}
 
-  assert.match(submitCreationDialog, /setCreationDialog\(null\);\s*setCreationDialogError\(""\);[\s\S]*?void sendMessage\(prompt, \{[\s\S]*?hideUserMessage: true/);
-  assert.doesNotMatch(submitCreationDialog, /setInput\(prompt\)/);
-  assert.doesNotMatch(submitCreationDialog, /focusComposerInput\(\)/);
+test("submits a completed creation form through the chat pipeline without refilling the composer", () => {
+  assert.equal(submitPlan().options.hideUserMessage,true);
+  assert.doesNotMatch(submitSource,/setInput\(prompt\)|focusComposerInput\(\)/);
 });
 
 test("requests a DOCX deliverable by default when generating a complete lesson plan", () => {
-  const submitCreationDialog = component.match(
-    /function submitCreationDialog\(event: FormEvent<HTMLFormElement>\) \{[\s\S]*?\n  \}\n\n  function handleAttachmentChange/,
-  )?.[0] ?? "";
-
-  assert.match(submitCreationDialog, /format === "Word 文档" \? "请同时导出为 DOCX 文件。" : ""/);
+  assert.match(submitPlan().prompt,/输出格式：Word 文档。[\s\S]*请同时导出为 DOCX 文件。/);
+  assert.doesNotMatch(submitPlan({format:"PDF 文档"}).prompt,/DOCX/);
 });
 
 test("formats complete lesson plan requests with the supplied kindergarten lesson-plan fields", () => {
-  const submitCreationDialog = component.match(
-    /function submitCreationDialog\(event: FormEvent<HTMLFormElement>\) \{[\s\S]*?\n  \}\n\n  function handleAttachmentChange/,
-  )?.[0] ?? "";
-
-  assert.match(submitCreationDialog, /主题：《\$\{topic\.trim\(\)\}》/);
-  assert.match(
-    submitCreationDialog,
-    /按示例字段交付：主题、领域、班级、来源、教学活动、时间、教师、活动目标、重点难点、活动准备、活动内容、备注、活动反思。/,
-  );
-  assert.match(submitCreationDialog, /导入猜想、分组操作、分享表达、总结延伸四个顺序阶段/);
+  const {prompt}=submitPlan();
+  assert.match(prompt,/主题：《橡皮泥的沉浮》；班级（适用年龄段）：中班；活动时长：20 分钟/);
+  assert.match(prompt,/按示例字段交付：主题、领域、班级、来源、教学活动、时间、教师、活动目标、重点难点、活动准备、活动内容、备注、活动反思。/);
+  assert.match(prompt,/导入猜想、分组操作、分享表达、总结延伸四个顺序阶段/);
 });
 
 test("submits the lesson-plan dialog with local DOCX fallback metadata", () => {
-  const submitCreationDialog = component.match(
-    /function submitCreationDialog\(event: FormEvent<HTMLFormElement>\) \{[\s\S]*?\n  \}\n\n  function handleAttachmentChange/,
-  )?.[0] ?? "";
-
-  assert.match(submitCreationDialog, /const lessonPlan = creationDialog === "plan"[\s\S]*?title:\s*topic\.trim\(\)/);
-  assert.match(submitCreationDialog, /wantsDocx:\s*format === "Word 文档"/);
-  assert.match(component, /buildLessonPlanDocx/);
-  assert.match(component, /URL\.createObjectURL/);
+  assert.deepEqual({...submitPlan().options.lessonPlan},{title:"橡皮泥的沉浮",ageGroup:"中班",duration:"20 分钟",wantsDocx:true});
+  assert.equal(submitPlan({format:"PDF 文档"}).options.lessonPlan.wantsDocx,false);
+  assert.match(component,/await buildLessonPlanDocx\(\s*lessonPlan\.title,\s*lessonPlan\.ageGroup,\s*lessonPlan\.duration,\s*reply\.text,/);
+  assert.match(component,/URL\.createObjectURL\(new Blob\(\[blobBytes\], \{ type: DOCX_MIME \}\)\)/);
 });
 
 test("carries card lesson-plan metadata into the existing composer send", () => {
@@ -92,10 +97,18 @@ test("carries card lesson-plan metadata into the existing composer send", () => 
 });
 
 test("does not package an error placeholder as a lesson-plan DOCX", () => {
-  assert.match(component, /reply\.provider === "dify" \|\| reply\.provider === "deepseek" \|\| reply\.provider === "fallback"/);
-  assert.match(component, /活动目标/);
-  assert.match(component, /活动准备/);
-  assert.match(component, /活动内容/);
+  const guard = component.match(/const canPackageLessonPlan\s*=[^;]+;/)?.[0];
+  assert.ok(guard);
+  const accepts = reply=>runInNewContext(guard + "\ncanPackageLessonPlan", {reply});
+  const text="活动目标\n活动准备\n活动内容\n"+"比较形状和沉浮。".repeat(12);
+  for(const provider of ["native","fallback"]) {
+    assert.equal(accepts({provider,text}),true);
+    for (const missing of ["活动目标","活动准备","活动内容"]) {
+      assert.equal(accepts({provider,text:text.replace(missing,"")}),false);
+    }
+    assert.equal(accepts({provider,text:"活动目标 活动准备 活动内容 暂不可用"}),false);
+  }
+  assert.equal(accepts({provider:"error",text}),false);
 });
 
 test("keeps the generation thinking state inside the single assistant bubble", () => {
@@ -113,9 +126,8 @@ test("uses a direct generation action label instead of refilling the composer", 
 });
 
 test("keeps form-submitted lesson-plan instructions out of the visible user chat stream", () => {
-  const submitCreationDialog = component.match(
-    /function submitCreationDialog\(event: FormEvent<HTMLFormElement>\) \{[\s\S]*?\n  \}\n\n  function handleAttachmentChange/,
-  )?.[0] ?? "";
+  const submitCreationDialog = submitSource;
+
   const sendMessage = component.match(
     /async function sendMessage\(prompt: string[\s\S]*?\r?\n  \}\r?\n\r?\n  function handleSubmit/,
   )?.[0] ?? "";
@@ -183,7 +195,7 @@ test("keeps the creation menu inside a narrow chat window", () => {
 
 test("gives the mobile chat window the full viewport width", () => {
   const mobileChatRule = styles.match(
-    /\.pet-chat\s*\{\s*position:\s*fixed;([\s\S]*?)\n\}/,
+    /@media \(max-width: 720px\)\s*\{(?:(?!\n\})[\s\S])*?\.pet-chat\s*\{\s*position:\s*fixed;[^}]*\}/,
   )?.[0] ?? "";
   assert.match(mobileChatRule, /position:\s*fixed/);
   assert.match(mobileChatRule, /left:\s*6px/);
@@ -252,7 +264,9 @@ test("sends on a normal release and opens an editable composer after a rightward
   )?.[0] ?? "";
 
   assert.match(voiceInput, /setInput\(`\$\{base\}\$\{base \? " " : ""\}\$\{spokenText\}`\)/);
-  assert.match(voiceInput, /const releasedByUser = voiceReleasedRef\.current/);
+  assert.match(voiceInput, /const released = voiceReleasedRef\.current;[\s\S]*?const releasedByUser = released;/);
+  assert.match(voiceInput, /if \(!releasedByUser\) \{[\s\S]*?return;\s*\}/);
+  assert.match(voiceInput, /if \(releaseAction === "edit"\) \{\s*setInput\(voiceText\);[\s\S]*?return;\s*\}[\s\S]*?void sendMessage\(voiceText\);/);
   assert.match(voiceInput, /if \(releaseAction === "edit"\)/);
   assert.match(voiceInput, /setComposerMode\("text"\)/);
   assert.match(voiceInput, /语音已转成文字，可以修改后再发送。/);
@@ -325,22 +339,20 @@ test("renders a large press-and-hold voice button in voice mode", () => {
 });
 
 test("supports WeChat-like voice gestures with a visible live transcript", () => {
-  assert.match(component, /type VoiceGesture = "send" \| "cancel" \| "transcribe"/);
-  assert.match(component, /onPointerMove=\{handleVoicePointerMove\}/);
-  assert.match(component, /onPointerCancel=\{cancelVoiceInput\}/);
-  assert.match(component, /action === "transcribe"/);
-  assert.match(component, /setComposerMode\("text"\)/);
-  assert.match(composer, /pet-chat__voice-hold/);
-  assert.match(composer, /voiceDraft/);
-  assert.match(styles, /\.pet-chat__voice-hold/);
-  assert.match(styles, /\.pet-chat__voice-hold-actions/);
+  assert.match(composer,/onPointerMove=\{handleVoicePointerMove\}/);
+  assert.match(composer,/onPointerCancel=\{cancelVoiceInput\}/);
+  assert.match(component,/recognition\.interimResults = true;[\s\S]*?recognition\.onresult = [\s\S]*?setHoldTranscript\(spokenText\);/);
+  assert.match(component,/function startVoiceInput\([\s\S]*?setHoldTranscript\(""\);[\s\S]*?recognition\.onstart/);
+  assert.match(component,/holdTranscript && voiceReleaseAction !== "cancel" && \(\s*<p className="pet-voice-hold-overlay__transcript">\{holdTranscript\.slice\(-90\)\}/);
+  assert.match(component,/function cancelVoiceInput\([\s\S]*?setHoldTranscript\(""\);/);
+  assert.match(styles,/\.pet-voice-hold-overlay__transcript\s*\{[^}]*overflow-wrap:\s*anywhere/);
 });
 
 test("keeps the mobile chat sheet stable for expanded Android viewports", () => {
-  assert.match(
-    styles,
-    /@media \(min-width: 721px\) and \(max-width: 1023px\)[\s\S]*?\.pet-chat\s*\{[\s\S]*?position:\s*fixed[\s\S]*?left:\s*6px[\s\S]*?width:\s*auto/,
-  );
+  const tablet = styles.match(/@media \(min-width: 721px\) and \(max-width: 1023px\)\s*\{[^}]*\.pet-chat\s*\{([^}]*)\}/)?.[1] || "";
+  for (const rule of [/position:\s*fixed/, /left:\s*12px/, /right:\s*12px/, /width:\s*auto/, /max-width:\s*620px/, /margin-inline:\s*auto/, /max-height:\s*calc\(100dvh - 100px\)/]) {
+    assert.match(tablet,rule);
+  }
 });
 
 test("styles the send control with a dark background", () => {

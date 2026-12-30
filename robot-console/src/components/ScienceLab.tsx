@@ -1707,7 +1707,7 @@ function ScienceLabContent({
         />
       ) : null}
 
-      <SciencePet />
+      <SciencePet accountId={initialUser?.id} />
     </div>
   );
 }

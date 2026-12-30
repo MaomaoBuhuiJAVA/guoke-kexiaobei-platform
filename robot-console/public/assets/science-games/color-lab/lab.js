@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { pigments, CAPACITY, clamp, lerp, color, css, empty, fill, volume, describe, transfer } = ColorModel;
+  const { pigments, CAPACITY, clamp, lerp, color, css, empty, fill, volume, describe, transfer, restoreNotebook, describeRecipe } = ColorModel;
   const { backdrop, cup, stream, sparkle } = PaintLab;
   const $ = id => document.getElementById(id);
   const arena = $('arena'), canvas = $('scene'), layer = $('cups'), picker = $('picker'), toast = $('toast');
@@ -11,7 +11,9 @@
   const smooth = t => t * t * (3 - 2 * t);
   const phase = (time, start, end) => clamp((time - start) / (end - start), 0, 1);
   let w = 1, h = 1, size = { w: 76, h: 105 }, homes = [], dpr = 1;
-  let state = newState(), history = [], grab = null, selected = null, open = null, pouring = null;
+  const cacheKey = 'guoke:color-lab:v1';
+  let noteVersion = 0;
+  let state = loadSession(), history = [], grab = null, selected = null, open = null, pouring = null;
   let effect = null, toastTimer = 0, toastEnd = 0, raf = 0, last = 0;
   const waves = Array.from({ length: 7 }, () => ({ displacement: 0, speed: 0, tilt: 0 }));
   const buttons = state.cups.map((_, index) => {
@@ -30,6 +32,36 @@
 
   function newState() {
     return { cups: Array.from({ length: 7 }, () => ({ parts: empty(), pos: null })), records: [] };
+  }
+  function loadSession() {
+    try {
+      const raw = sessionStorage.getItem(cacheKey);
+      if (raw !== null) {
+        const saved = restoreNotebook(raw);
+        if (saved) {
+          status('已恢复本标签页的实验，可以继续混色。');
+          return saved;
+        }
+        sessionStorage.removeItem(cacheKey);
+        status('上次的记录不完整，已重新摆好七只杯子。');
+      }
+    } catch { $('saveHint').textContent = '此浏览器无法在刷新后保留记录。'; }
+    return newState();
+  }
+  function saveSession() {
+    try {
+      if (!state.records.length && state.cups.every(c => !c.pos && !volume(c.parts))) {
+        sessionStorage.removeItem(cacheKey);
+      } else {
+        const raw = JSON.stringify(state);
+        if (raw.length > 512000 || state.records.length > 1000) throw new Error('Notebook too large');
+        sessionStorage.setItem(cacheKey, raw);
+      }
+      $('saveHint').textContent = '仅在本标签页暂存，重置后清空。';
+    } catch {
+      try { sessionStorage.removeItem(cacheKey); } catch { /* Storage disabled. */ }
+      $('saveHint').textContent = '当前记录无法暂存，离开前请复制笔记。';
+    }
   }
   function checkpoint() {
     history.push(structuredClone(state));
@@ -61,10 +93,35 @@
     $('reset').disabled = (!used && !state.records.length && state.cups.every(c => !c.pos)) || !!pouring || !!grab;
   }
   function syncRecords() {
-    const log = state.records;
+    noteVersion++;
+    const log = state.records.map(describeRecipe);
+    $('copyNotes').disabled = !log.length;
+    $('copyStatus').textContent = '';
+    $('manualNotes').hidden = true;
+    $('manualNotes').value = '';
     $('logCount').textContent = String(log.length).padStart(2, '0');
     $('records').innerHTML = log.length ? log.map((r, i) => `<div class="entry"><strong><i class="dot" style="--color:${css(r.result.rgb)}" aria-hidden="true"></i>${r.result.name}</strong>${formula(r.a,r.b,r.result)}<small>第 ${log.length - i} 次记录 · ${r.target + 1} 号杯</small></div>`).join('') : `<div class="blank"><svg viewBox="0 0 64 48" aria-hidden="true"><path d="M9 39h46M21 6v7l-7 15a4 4 0 0 0 4 6h14a4 4 0 0 0 4-6l-7-15V6m-10 0h12m-13 18h14m12-13v5m-2.5-2.5h5m2.5 9v8m-4-4h8"/></svg>还没有配色记录</div>`;
   }
+  $('copyNotes').addEventListener('click', async () => {
+    if (!state.records.length) return;
+    const version = noteVersion;
+    const lines = [...state.records].reverse().map((record, i) => {
+      const { a, b, result, target } = describeRecipe(record);
+      return `${i + 1}. ${target + 1} 号杯：${a.name} + ${b.name} = ${result.name}`;
+    });
+    const text = ['七杯混色实验室 · 配色笔记（水彩混色模拟）', ...lines].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      if (version !== noteVersion) return;
+      $('manualNotes').hidden = true;
+      $('copyStatus').textContent = '已按实验顺序复制配色笔记。';
+    } catch {
+      if (version !== noteVersion) return;
+      $('copyStatus').textContent = '请手动复制下方笔记。';
+      const notes = $('manualNotes');
+      notes.value = text; notes.hidden = false; notes.focus(); notes.select();
+    }
+  });
   function hideToast() {
     clearTimeout(toastTimer); clearTimeout(toastEnd);
     toast.hidden = true; toast.classList.remove('leaving'); effect = null;
@@ -131,7 +188,7 @@
   function addPigment(index) {
     if (open === null) return;
     const i = open; checkpoint(); closePicker(true); hideToast();
-    state.cups[i].parts = fill(index); waves[i].speed = 5;
+    state.cups[i].parts = fill(index); waves[i].speed = 5; saveSession();
     status(`${i + 1} 号杯装入${pigments[index].name}。`); syncLabels(); schedule();
   }
   function choose(i) {
@@ -214,7 +271,7 @@
     if (g.target !== null) { beginPour(g.index, g.target, g.point, g.initial); return; }
     const parked = parkedAt(g.point, g.index);
     if (dist(parked, g.initial) > 1) {
-      checkpoint(); state.cups[g.index].pos = { x: parked.x / w, y: parked.y / h };
+      checkpoint(); state.cups[g.index].pos = { x: parked.x / w, y: parked.y / h }; saveSession();
     }
     status(`${g.index + 1} 号杯已放下。`); syncLabels(); schedule();
   }
@@ -239,12 +296,16 @@
     syncLabels(); schedule();
   }
   function finishPour(p, now) {
+    // Commit the two original recipes together with the finished cup levels, never a partial animation.
+    if (p.mixing) state.records.unshift({
+      source: state.cups[p.from].parts, destination: state.cups[p.target].parts, target: p.target,
+    });
     state.cups[p.from].parts = p.changes.rest;
     state.cups[p.target].parts = p.changes.combined;
     pouring = null;
+    saveSession();
     if (!motion.matches) waves[p.target].speed = 1.5;
     if (p.mixing) {
-      state.records.unshift({ a: p.a, b: p.b, result: p.result, target: p.target });
       syncRecords(); discover(p, now);
     } else status(`${p.target + 1} 号杯现在装有${p.result.name}。`);
     syncLabels();
@@ -342,7 +403,7 @@
     else if (e.key === 'Escape' && selected !== null) { selected = null; syncLabels(); status(idle); schedule(); }
   });
   function restore(next, message) {
-    closePicker(); hideToast(); selected = null; state = next;
+    closePicker(); hideToast(); selected = null; state = next; saveSession();
     waves.forEach(wave => Object.assign(wave, { displacement:0, speed:0, tilt:0 }));
     status(message); syncLabels(); syncRecords(); schedule();
   }

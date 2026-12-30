@@ -1,5 +1,6 @@
 "use client";
 
+import {usePathname} from "next/navigation";
 import {useEffect, useRef} from "react";
 import styles from "./RegistrationBrowserNotice.module.css";
 
@@ -21,11 +22,13 @@ function remember() {
 }
 
 export function RegistrationBrowserNotice() {
+  const pathname = usePathname();
+  const inGames = pathname === "/games" || pathname.startsWith("/games/");
   const dialog = useRef<HTMLDialogElement>(null);
   const dismiss = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (wasShown()) return;
+    if (inGames || wasShown()) return;
     let cancelled = false;
 
     async function showForVisitor() {
@@ -47,7 +50,9 @@ export function RegistrationBrowserNotice() {
 
     void showForVisitor().catch(() => { /* Keep the site usable if the session check fails. */ });
     return () => { cancelled = true; };
-  }, []);
+  }, [inGames]);
+
+  if (inGames) return null;
 
   function close() {
     const element = dialog.current;

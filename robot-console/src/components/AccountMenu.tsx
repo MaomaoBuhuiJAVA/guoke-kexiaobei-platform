@@ -1,5 +1,7 @@
 "use client";
 
+import { endChatSession } from "@/lib/chat-history";
+
 /* Uploaded avatars are served by the authenticated same-origin avatar endpoint. */
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
@@ -159,6 +161,7 @@ export function AccountMenu({initialUser}: {initialUser?: SessionUser | null}) {
     try {
       const response = await fetch("/api/auth/logout", {method: "POST", signal: AbortSignal.timeout(20000)});
       if (!response.ok) throw new Error("退出未完成，请稍后重试。");
+      endChatSession(user?.id);
       setUser(null); if (details.current) details.current.open = false; router.refresh();
     } catch {setNotice("退出未完成，请稍后重试。");}
     finally {setBusy(false);}

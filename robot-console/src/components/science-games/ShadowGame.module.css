@@ -35,3 +35,7 @@
 .resultActions button,.resultActions a { display:flex; align-items:center; justify-content:space-between; gap:14px; flex:1; min-height:44px; border:1px solid #cbded8; border-radius:8px; padding:10px 14px; background:#fff; color:#243a40; font-size:12px; }
 @media(max-width:700px) { .game h1 { font-size:28px; } .subtitle { font-size:12px; margin-top:12px!important; } .rounds { margin:17px 0 11px; } .feedback { min-height:52px; font-size:12px; margin-top:6px!important; } .hint { margin-top:14px; padding-top:14px; } }
 @media(max-width:350px) { .game h1 { font-size:25px; } .subtitle { font-size:11px; } .feedback { font-size:11px; } .resultActions { gap:8px; } .resultActions button,.resultActions a { font-size:11px; padding:9px 11px; } }
+.modes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; background:#e5efec; padding:4px; margin-top:14px; border-radius:11px; }
+.modes button { background:transparent; color:#315950; border:0; border-radius:8px; min-height:44px; font-size:14px; font-weight:600; }
+.modes button[aria-pressed="true"] { color:white; background:#176b5d; }
+.question { margin:16px 0 12px!important; color:#1b5a50; font-size:14px; font-weight:650; }

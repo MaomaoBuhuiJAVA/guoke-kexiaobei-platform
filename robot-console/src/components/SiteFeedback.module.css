@@ -8,6 +8,11 @@
   left: calc(20px + env(safe-area-inset-left));
   color: var(--ink);
 }
+.dock[data-inline="true"] {
+  position: static;
+  align-self: center;
+  margin: 8px auto 24px;
+}
 .launch, .primary {
   background: var(--green);
   color: white;

@@ -135,6 +135,63 @@ describe("point-light shadow projection", () => {
 });
 
 describe("shadow workshop interaction", () => {
+  it("固定灯只允许小球横移，实验不触发闯关，返回原位继续挑战", () => {
+    const s = shadowSession();
+    try {
+      s.drag({x:326,y:305}, {x:320,y:248});
+      s.world.setFixed("light");
+      s.hold({x:70,y:250}, {x:70,y:180});
+      expect(s.canvas.dataset.held).toBe("");
+      expect(s.state.message).toContain("灯已固定");
+      s.key("2");
+      expect(s.state.selected).toBe("ball");
+      s.drag({x:320,y:248}, {x:210,y:380});
+      s.hold({x:210,y:248}, {x:210,y:248});
+      expect(s.canvas.dataset.held).toBe("ball");
+      s.release();
+      s.advance(16); s.advance(800);
+      expect(s.state.matched).toBe(false);
+      s.key("ArrowUp");
+      expect(s.state.message).toContain("左右");
+      s.key("ArrowLeft");
+      expect(s.state.message).toContain("变大");
+      s.world.setFixed(null);
+      s.hold({x:320,y:248}, {x:210,y:248});
+      expect(s.canvas.dataset.held).toBe("ball");
+      s.release();
+      s.advance(16); s.advance(800);
+      expect(s.state.matched).toBe(true);
+      s.world.setFixed("ball");
+      expect(s.state.fixed).toBeNull();
+      s.world.next();
+      expect(s.state.round).toBe(1);
+    } finally { s.world.destroy(); }
+  });
+
+  it("固定球时只移动灯，切换实验释放触控，重新开始清除限制", () => {
+    const s = shadowSession();
+    try {
+      s.world.setFixed("ball");
+      s.key("1");
+      expect(s.state.selected).toBe("light");
+      s.key("ArrowRight");
+      expect(s.state.message).toContain("上下");
+      s.key("ArrowDown");
+      expect(s.state.message).toContain("向上");
+      s.hold({x:326,y:305},{x:205,y:280});
+      expect(s.canvas.dataset.held).toBe("");
+      s.hold({x:70,y:258},{x:70,y:315});
+      expect(s.canvas.dataset.held).toBe("light");
+      s.world.setFixed("light");
+      expect(s.canvas.captures.size).toBe(0);
+      expect(s.state.selected).toBe("ball");
+      s.world.reset();
+      expect(s.state).toMatchObject({fixed:null, selected:"ball", round:0});
+      s.key("2");
+      expect(s.state.selected).toBe("light");
+    } finally { s.world.destroy(); }
+  });
+
   it.each(["window blur", "hidden tab", "page suspension"])("restarts the observation after %s instead of finishing in the background", interruption => {
     const session = shadowSession();
     try {

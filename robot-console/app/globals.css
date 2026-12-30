@@ -2395,6 +2395,23 @@ img {
   bottom: auto;
 }
 
+@media (min-width: 721px) and (max-width: 1023px) {
+  .science-pet.is-left .pet-chat,
+  .science-pet.is-top .pet-chat,
+  .pet-chat {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+    max-width: 620px;
+    margin-inline: auto;
+    height: min(680px, calc(100dvh - 100px));
+    max-height: calc(100dvh - 100px);
+  }
+}
+
 .pet-chat__header {
   display: flex;
   height: 46px;
@@ -2846,6 +2863,7 @@ img {
 
 .pet-message__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   margin-top: 8px;
@@ -3644,6 +3662,18 @@ img {
 .pet-voice-hold-overlay__wave span:nth-child(3) { --pet-voice-level: 0.78; }
 .pet-voice-hold-overlay__wave span:nth-child(4) { --pet-voice-level: 0.62; }
 .pet-voice-hold-overlay__wave span:nth-child(5) { --pet-voice-level: 0.48; }
+
+.pet-voice-hold-overlay__transcript {
+  max-width: min(34em, 90vw);
+  max-height: min(6em, 18dvh);
+  overflow: hidden;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: white;
+}
 
 .pet-voice-hold-overlay__hint {
   margin: 0;

@@ -255,7 +255,7 @@ export function AgentHome({ initialUser }: AgentHomeProps) {
         }}
       />
 
-      <SciencePet />
+      <SciencePet accountId={initialUser?.id} />
       </div>
     </LayoutGroup>
   );

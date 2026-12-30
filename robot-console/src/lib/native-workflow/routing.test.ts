@@ -177,3 +177,70 @@ describe("teaching request routing", () => {
     expect(route.effectiveQuery).toContain("15分钟");
   });
 });
+
+describe("draft identity and delivery", () => {
+  const state = {
+    task: "lesson" as const,
+    query: "请设计中班科学教案《橡皮泥的沉浮》，20 分钟。",
+    draft: "# 中班《橡皮泥的沉浮》\n## 活动目标\n观察泥船。\n## 活动准备\n24 块橡皮泥，6 盆水。",
+  };
+
+  it.each([
+    "保持刚才的中班《橡皮泥的沉浮》教案内容不变，导出为Word文档",
+    "保持原文不变，导出 Word",
+    "请把这份教案原样导出为 Word 文档",
+    "原样导出Word",
+    "以原稿导出为 docx",
+    "帮我下载这份原稿 Word",
+    "把刚才的中班教案转成 Word，内容不变",
+    "上面的教案一字不改，直接导出 Word",
+    "请帮我把《橡皮泥的沉浮》原样转为 Word",
+    "不要重新生成，直接导出为Word",
+    "不修改正文，导出为 Word 文件",
+    "不要改动内容，帮我导出成docx",
+    "下载当前版本的 Word 文档",
+    "把这一版的教案原样导出Word",
+    "把刚才的内容导出Word",
+    "将这份教案原封不动地保存为 Word",
+    "保持内容不变，请导出为 docx 格式",
+    "无需改写，导出为Word",
+    "导出 Word，保留原文",
+    "只转换格式，导出为 Word",
+    "直接下载这份中班《橡皮泥的沉浮》教案的 Word 版",
+    "请把刚才这份中班20分钟教案原样导出Word",
+    "把这个教案导出为Word，不要改了",
+  ])("uses the selected draft unchanged for %s", message => {
+    expect(routeTeachingRequest({message, state})).toMatchObject({
+      task: "document_creation", format: "docx", previousDraft: state.draft,
+    });
+  });
+
+  it.each([
+    "重新生成教案并导出Word", "生成一份中班Word教案", "把刚才的教案重新生成Word", "请把这份改成大班并导出Word", "改成15分钟再导出Word",
+    "不改目标，材料换成纸，导出为Word", "补充重难点后导出为Word", "生成小班《风》Word教案",
+    "保留原文，新增三条观察点，导出Word", "请重新写一份教案导出Word",
+    "删除孩子的姓名再导出为Word", "把活动内容压缩到400字再导出Word",
+  ])("never reuses the previous draft for a revision: %s", message => {
+    const route = routeTeachingRequest({message, state});
+    expect(route.previousDraft).toBeUndefined();
+    expect(route.task).toBe("document_creation");
+  });
+
+  it("keeps the requirement to reuse an existing draft after clarifying the format", () => {
+    const route = routeTeachingRequest({message:"请把中班《橡皮泥的沉浮》原样导出",state});
+    expect(route.pendingFormat).toBe("reuse");
+    expect(route.previousDraft).toBe(state.draft);
+  });
+
+  it("does not reuse a selected draft for a different title or a new attachment", () => {
+    expect(routeTeachingRequest({message:"原样导出《磁铁》Word", state}).previousDraft).toBeUndefined();
+    expect(routeTeachingRequest({message:"原样导出《沉浮》Word", state}).previousDraft).toBeUndefined();
+    expect(routeTeachingRequest({message:"原样导出5分钟Word教案", state:{...state,query:"教案时长15分钟"}}).previousDraft).toBeUndefined();
+    expect(routeTeachingRequest({message:"原样导出Word",state,attachmentType:"document"}).previousDraft).toBeUndefined();
+  });
+
+  it("treats a teacher looking for the explanation as a resource request", () => {
+    expect(routeTeachingRequest({message:"找中班油和水为什么混不到一起的科学实验"}).task).toBe("resources");
+    expect(routeTeachingRequest({message:"科学实验为什么要先猜想"}).task).toBe("chat");
+  });
+});

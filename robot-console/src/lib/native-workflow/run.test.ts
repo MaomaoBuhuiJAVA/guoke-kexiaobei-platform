@@ -421,3 +421,58 @@ describe("native teaching workflow",()=>{
     expect(result.agentResult).toMatchObject({kind: "degraded", code: "generation_failed"});
   });
 });
+
+describe("classroom evidence and draft safety", () => {
+  const message = "请复盘这次中班沉浮实验。仅有两条观察记录：第一组把球捏成船后浮起来；第二组船进水后沉了。";
+  const catalog = [{...teachingCatalog[0], title:"碘伏变变变", category:"科学实验", ageLabel:"中班", excerpt:message}] as ScienceKnowledgeItem[];
+
+  it.each(["timeout", "invalid JSON", "wrong task", "model declined"])("preserves the teacher's observations on %s", async mode => {
+    vi.stubEnv("QWEN_TTS_API_KEY", "test-key");
+    const fetcher = vi.fn<typeof fetch>(async () => {
+      if (mode === "timeout") throw new DOMException("Timed out", "AbortError");
+      if (mode === "wrong task") return textModel(JSON.stringify({kind: "work_feedback", encouragement: [], i_saw: [], i_wonder: [], next_try: [], tags: [], recommended_resources: [], privacy_visibility: "teacher_only"}));
+      if (mode === "model declined") return textModel(JSON.stringify({kind:"degraded", code:"invalid_result", message:"稍后再试",retry:true}));
+      return textModel("{");
+    });
+    vi.stubGlobal("fetch",fetcher);
+    const events: unknown[] = [];
+    const result = await runTeachingWorkflow({
+      message, history:[{role:"assistant",content:"《碘伏变变变》"}],
+      workflowState:{task:"resources",query:"中班化学实验",draft:"《碘伏变变变》"},
+    }, {catalog,onEvent:e=>events.push(e)});
+    expect(result.agentResult?.kind).toBe("degraded");
+    expect(result.reply).toContain(message);
+    expect(result.reply).toContain("重试");
+    expect(result.workflowState?.draft).toContain(message);
+    expect(result.files).toEqual([]);
+    expect(result.labLinks).toEqual([]);
+    expect(JSON.stringify(events)).not.toContain("碘伏");
+    const sent = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body));
+    expect(sent.enable_thinking).toBe(false);
+    expect(JSON.stringify(sent.messages)).not.toContain("碘伏");
+  });
+
+  it("retains typed evidence from a text attachment when recap generation fails", async () => {
+    const original = "甲组的泥船下沉。乙组没有观察记录。";
+    vi.stubEnv("QWEN_TTS_API_KEY", "test-key");
+    vi.stubGlobal("fetch",async()=>textModel("{"));
+    const result = await runTeachingWorkflow({message:"请复盘上传的沉浮实验记录", attachment:new File([original],"分组.txt",{type:"text/plain"})},{catalog});
+    expect(result.workflowState?.draft).toContain(original);
+    expect(result.reply).toContain(original);
+  });
+
+  it("keeps the original observations across multiple retry attempts", async () => {
+    vi.stubEnv("QWEN_TTS_API_KEY", "test-key");
+    const fetcher = vi.fn<typeof fetch>(async()=>textModel("{"));
+    vi.stubGlobal("fetch",fetcher);
+    let result = await runTeachingWorkflow({message},{catalog});
+    for (let i = 1; i <= 2; i++) {
+      result = await runTeachingWorkflow({message:"重新复盘",workflowState:result.workflowState,
+        history:[{role:"assistant",content:"碘伏变变变"}]},{catalog});
+      expect(result.workflowState?.draft).toBe(message);
+      const payload = JSON.parse(String(fetcher.mock.calls[i]?.[1]?.body));
+      expect(JSON.stringify(payload.messages)).toContain(message);
+      expect(JSON.stringify(payload.messages)).not.toContain("碘伏");
+    }
+  });
+});

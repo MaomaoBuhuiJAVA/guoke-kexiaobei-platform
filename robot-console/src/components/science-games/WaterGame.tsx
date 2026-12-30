@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowRight, Check, Hand, RotateCcw, Waves } from "lucide-react";
+import { ArrowRight, Check, GraduationCap, Hand, RotateCcw, Waves } from "lucide-react";
 import { WATER_OBJECTS, WATER_SCENE, createWaterWorld, submergedFraction, type WaterItem, type WaterObjectId, type WaterWorld } from "@/lib/science-games/water-world";
+import { readyToVerify, type Predictions } from "@/lib/science-games/water-classroom";
+import { WaterInquiry } from "./WaterInquiry";
 import { useGameReward } from "./useGameReward";
 import styles from "./WaterGame.module.css";
 
@@ -54,15 +57,15 @@ function drawObject(ctx: CanvasRenderingContext2D, item: WaterItem) {
   ctx.restore();
 }
 
-function drawScene(ctx: CanvasRenderingContext2D, world: WaterWorld, time: number, reducedMotion: boolean) {
+function drawScene(ctx: CanvasRenderingContext2D, world: WaterWorld, time: number, reducedMotion: boolean, predicting = false) {
   const { width, height, surface, bottom, left, right } = WATER_SCENE;
   ctx.clearRect(0, 0, width, height);
   const background = ctx.createLinearGradient(0, 0, 0, height); background.addColorStop(0, "#f0f7f5"); background.addColorStop(1, "#e2efec"); ctx.fillStyle = background; ctx.fillRect(0, 0, width, height);
   for (const object of WATER_OBJECTS) {
     const home = object.home;
     ctx.fillStyle = "rgba(81,134,128,.12)"; ctx.beginPath(); ctx.ellipse(home.x, 174, object.id === "clay-boat" ? 56 : 41, 7, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#5d7774"; ctx.textAlign = "center"; ctx.font = "500 12px 'Microsoft YaHei', sans-serif"; ctx.fillText(object.name, home.x, 207);
-    if (object.id.startsWith("clay")) { ctx.fillStyle = "#7e9290"; ctx.font = "10px 'Microsoft YaHei', sans-serif"; ctx.fillText("同样多的橡皮泥", home.x, 223); }
+    ctx.fillStyle = "#365d59"; ctx.textAlign = "center"; ctx.font = "500 16px 'Microsoft YaHei', sans-serif"; ctx.fillText(object.name, home.x, 207);
+    if (object.id.startsWith("clay")) { ctx.fillStyle = "#517471"; ctx.font = "13px 'Microsoft YaHei', sans-serif"; ctx.fillText("同样多的橡皮泥", home.x, 223); }
   }
   // The empty tank has a slightly inset glass rim and a soft contact shadow.
   ctx.shadowColor = "rgba(45, 83, 90, .12)"; ctx.shadowBlur = 15; ctx.shadowOffsetY = 10;
@@ -100,12 +103,21 @@ function drawScene(ctx: CanvasRenderingContext2D, world: WaterWorld, time: numbe
   ctx.strokeStyle = "rgba(255,255,255,.65)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(left + 7, surface + 12); ctx.lineTo(left + 7, bottom - 13); ctx.quadraticCurveTo(left + 7, bottom - 7, left + 14, bottom - 7); ctx.lineTo(right - 15, bottom - 7); ctx.stroke();
   ctx.strokeStyle = "rgba(69,126,139,.23)"; ctx.lineWidth = 1; rounded(ctx, left - 7, surface - 24, right - left + 14, bottom - surface + 34, 21); ctx.stroke();
   if (!world.items.some(item => !item.body.isStatic)) {
-    ctx.textAlign = "center"; ctx.fillStyle = "#4c8392"; ctx.font = "500 15px 'Microsoft YaHei', sans-serif"; ctx.fillText("把上面的物体拖进水里", width / 2, 363);
+    ctx.textAlign = "center"; ctx.fillStyle = "#285b69"; ctx.font = "500 18px 'Microsoft YaHei', sans-serif"; ctx.fillText(predicting ? "先和小组一起猜一猜" : "把上面的物体拖进水里", width / 2, 363);
     ctx.strokeStyle = "#75a7af"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(280, 302); ctx.lineTo(280, 330); ctx.lineTo(274, 324); ctx.moveTo(280, 330); ctx.lineTo(286, 324); ctx.stroke();
   }
 }
 
 export function WaterGame() {
+  const params = useSearchParams();
+  const classroom = params.get("classroom") === "1";
+  return <WaterExperiment key={classroom ? "classroom" : "free"} classroom={classroom} />;
+}
+
+function WaterExperiment({ classroom }: { classroom: boolean }) {
+  const [predictions, setPredictions] = useState<Predictions>({});
+  const [verifying, setVerifying] = useState(false);
+  const predicting = classroom && !verifying;
   const { reward, pending, award, clearReward } = useGameReward("water");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const worldRef = useRef<WaterWorld | null>(null);
@@ -129,7 +141,7 @@ export function WaterGame() {
       const object = WATER_OBJECTS.find(item => item.id === id)!;
       setNotice(`${object.name}${object.result}。${id === "wood" || id === "clay-boat" ? "它停在水面附近。" : "它落到了水槽底部。"}`);
       setNoticeKind("observed");
-      if (observedRef.current.size === WATER_OBJECTS.length && !completedRef.current) {
+      if (!classroom && observedRef.current.size === WATER_OBJECTS.length && !completedRef.current) {
         completedRef.current = true;
         award();
       }
@@ -149,9 +161,18 @@ export function WaterGame() {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(width / WATER_SCENE.width * WATER_SCENE.height * ratio);
       ctx.setTransform(canvas.width / WATER_SCENE.width, 0, 0, canvas.height / WATER_SCENE.height, 0, 0);
-      drawScene(ctx, world, performance.now(), reducedMotion);
+      drawScene(ctx, world, performance.now(), reducedMotion, predicting);
     };
     const observer = new ResizeObserver(resize); observer.observe(canvas); resize();
+    // During predictions the tank is a still illustration, with no physics or drag listeners.
+    if (predicting) {
+      return () => {
+        observer.disconnect();
+        motion.removeEventListener("change", updateMotion);
+        world.destroy();
+        worldRef.current = null;
+      };
+    }
     const frame = (time: number) => {
       if (disposed) return;
       if (document.hidden) { lastTime = 0; accumulator = 0; }
@@ -223,18 +244,20 @@ export function WaterGame() {
       document.removeEventListener("visibilitychange", visibility);
       endInteraction(); endInteractionRef.current = null; world.destroy(); worldRef.current = null;
     };
-  }, [award]);
+  }, [award, classroom, predicting]);
 
   function reset() {
     endInteractionRef.current?.();
     worldRef.current?.reset();
     observedRef.current.clear(); completedRef.current = false; keyboardRef.current = null;
+    setPredictions({});
+    setVerifying(false);
     setObserved([]); clearReward(); setNotice("水槽已复原。换个顺序，再拖进去试试。"); setNoticeKind("hint");
   }
 
   function keyDown(event: KeyboardEvent<HTMLCanvasElement>) {
     const world = worldRef.current;
-    if (!world) return;
+    if (!world || predicting) return;
     const number = Number(event.key);
     if (number >= 1 && number <= WATER_OBJECTS.length) {
       event.preventDefault();
@@ -256,17 +279,63 @@ export function WaterGame() {
     }
   }
 
-  return <section className={styles.game}>
-    <div className={styles.topline}><div><p className={styles.eyebrow}>动手实验 · 02</p><h1>沉浮实验</h1></div><button type="button" className={styles.reset} onClick={reset} aria-label="重新摆放全部物体" title="重新摆放"><RotateCcw size={19} strokeWidth={1.7} /></button></div>
-    <p className={styles.subtitle}>一池清水，四件小物。拖进去，看看会发生什么。</p>
-    <div className={styles.scene}><canvas ref={canvasRef} className={styles.canvas} width={560} height={510} tabIndex={0} onKeyDown={keyDown} aria-label="可操作的沉浮实验水槽：上方从左到右为松木块、实心钢球、橡皮泥球、橡皮泥船，拖动它们放入下方水槽" aria-describedby="water-keyboard-help" /></div>
-    <p className={styles.sceneCaption} data-state={noticeKind} role="status" aria-live="polite" aria-atomic="true">{noticeKind === "observed" ? <Check size={15} strokeWidth={1.8} aria-hidden="true" /> : <Hand size={15} strokeWidth={1.7} aria-hidden="true" />}<span>{notice}</span></p>
-    <div className={styles.progress} aria-label={`已经观察 ${observed.length} 件，共 ${WATER_OBJECTS.length} 件`}><span className={styles.progressTitle}><Waves size={17} strokeWidth={1.7} /> 已观察 <strong>{observed.length} / {WATER_OBJECTS.length}</strong></span><div className={styles.dots} aria-hidden="true">{WATER_OBJECTS.map(object => <span className={styles.dot} key={object.id} data-complete={observed.includes(object.id)} />)}</div></div>
-    <div className={styles.observations}>{WATER_OBJECTS.map(object => <div key={object.id} className={styles.observation}><span className={styles.material} data-kind={object.id} /><span className={styles.objectName}>{object.name}</span><span className={styles.observationResult} data-seen={observed.includes(object.id)}>{observed.includes(object.id) ? <><Check size={13} /> {object.result}</> : "等待放进水里"}</span></div>)}</div>
-    {pending && <p role="status">四件物体都观察到了，正在保存记录…</p>}
-    {reward && <div className={styles.completion}><div className={styles.reward} role="status"><div><strong>四件物体，都观察到了</strong>{reward.reason}</div><b>{reward.pending ? "待同步" : reward.confirmed ? "已同步" : `+${reward.points} 分`}</b></div><div className={styles.completionActions}><button type="button" onClick={reset}><RotateCcw size={15} /> 再玩一次</button><Link href="/games">玩别的实验 <ArrowRight size={15} /></Link></div></div>}
-    {observed.includes("clay-ball") && observed.includes("clay-boat") && <p className={styles.discovery}><strong>换个形状，结果也会变。</strong>两件橡皮泥一样重。捏成船以后，船口朝上时能排开更多水，获得更大的浮力。</p>}
-    <details className={styles.keyboard}><summary>键盘与辅助操作</summary><p id="water-keyboard-help">聚焦水槽后，按 1—4 拿起对应物体，方向键移动，空格键松手。也可使用下面的按钮把物体放入水中。</p><div className={styles.keyboardButtons}>{WATER_OBJECTS.map(object => <button type="button" key={object.id} onClick={() => { endInteractionRef.current?.(); worldRef.current?.drop(object.id); setNotice(`已把${object.name}放入水槽，请观察。`); setNoticeKind("hint"); }}>放入{object.name}</button>)}</div></details>
+  function startVerification() {
+    if (!readyToVerify(predictions)) return;
+    setVerifying(true);
+    setNotice("拖动物体或点“放入”，看看它停在哪里。");
+    requestAnimationFrame(() => canvasRef.current?.focus({ preventScroll: true }));
+  }
+
+  function drop(ids: WaterObjectId[]) {
+    if (predicting || !ids.length) return;
+    endInteractionRef.current?.();
+    for (const id of ids) worldRef.current?.drop(id);
+    const name = ids.length === 1 ? WATER_OBJECTS.find(item => item.id === ids[0])!.name : "物体";
+    setNotice(`已把${name}放入水槽，请观察。`);
+    setNoticeKind("hint");
+  }
+
+  return <section className={styles.game} data-classroom={classroom}>
+    <div className={styles.topline}>
+      <div><p className={styles.eyebrow}>{classroom ? "课堂探究 · 小组模拟" : "动手实验 · 02"}</p><h1>沉浮实验</h1></div>
+      <div className={styles.tools}>
+        <Link className={styles.mode} href={classroom ? "/games/play/water" : "/games/play/water?classroom=1"}>
+          {classroom ? <Hand size={17} /> : <GraduationCap size={18} />}{classroom ? "自由探索" : "课堂探究"}
+        </Link>
+        <button type="button" className={styles.reset} onClick={reset}
+          aria-label={classroom ? "清空本轮预测并重新开始" : "重新摆放全部物体"} title="重新摆放"><RotateCcw size={19} strokeWidth={1.7} /></button>
+      </div>
+    </div>
+    <p className={styles.subtitle}>{classroom ? "先预测，再验证。看看结果和小组的猜想一样吗？" : "一池清水，四件小物。拖进去，看看会发生什么。"}</p>
+    <div className={classroom ? styles.workbench : undefined}>
+      <div>
+        <div className={styles.scene}>
+          <canvas ref={canvasRef} className={styles.canvas} width={560} height={510} tabIndex={predicting ? -1 : 0}
+            aria-disabled={predicting} onKeyDown={keyDown}
+            aria-label={predicting ? "沉浮实验水槽，完成四件物体的预测后开始验证" : "可操作的沉浮实验水槽：上方从左到右为松木块、实心钢球、橡皮泥球、橡皮泥船，拖动它们放入下方水槽"}
+            aria-describedby={predicting ? undefined : "water-keyboard-help"} />
+        </div>
+        {!predicting && <p className={styles.sceneCaption} data-state={noticeKind} role="status" aria-live="polite" aria-atomic="true">
+          {noticeKind === "observed" ? <Check size={15} strokeWidth={1.8} aria-hidden="true" /> : <Hand size={15} strokeWidth={1.7} aria-hidden="true" />}<span>{notice}</span>
+        </p>}
+      </div>
+      {classroom && <WaterInquiry predictions={predictions} observed={observed} predicting={predicting}
+        onPredict={(id, value) => setPredictions(previous => ({ ...previous, [id]: value }))}
+        onStart={startVerification} onDrop={drop} onReset={reset} />}
+    </div>
+    {!classroom && <>
+      <div className={styles.progress} aria-label={`已经观察 ${observed.length} 件，共 ${WATER_OBJECTS.length} 件`}><span className={styles.progressTitle}><Waves size={17} strokeWidth={1.7} /> 已观察 <strong>{observed.length} / {WATER_OBJECTS.length}</strong></span><div className={styles.dots} aria-hidden="true">{WATER_OBJECTS.map(object => <span className={styles.dot} key={object.id} data-complete={observed.includes(object.id)} />)}</div></div>
+      <div className={styles.observations}>{WATER_OBJECTS.map(object => <div key={object.id} className={styles.observation}><span className={styles.material} data-kind={object.id} /><span className={styles.objectName}>{object.name}</span><span className={styles.observationResult} data-seen={observed.includes(object.id)}>{observed.includes(object.id) ? <><Check size={13} /> {object.result}</> : "等待放进水里"}</span></div>)}</div>
+      {pending && <p role="status">四件物体都观察到了，正在保存记录…</p>}
+      {reward && <div className={styles.completion}><div className={styles.reward} role="status"><div><strong>四件物体，都观察到了</strong>{reward.reason}</div><b>{reward.pending ? "待同步" : reward.confirmed ? "已同步" : `+${reward.points} 分`}</b></div><div className={styles.completionActions}><button type="button" onClick={reset}><RotateCcw size={15} /> 再玩一次</button><Link href="/games">玩别的实验 <ArrowRight size={15} /></Link></div></div>}
+    </>}
+    {observed.includes("clay-ball") && observed.includes("clay-boat") && <p className={styles.discovery}><strong>换个形状，结果也会变。</strong>两件橡皮泥一样重。捏成空心船以后，船口朝上且不进水时，船能排开足够多的水，让浮力托住它。</p>}
+    {!predicting && <details className={styles.keyboard}>
+      <summary>键盘与辅助操作</summary>
+      <p id="water-keyboard-help">聚焦水槽后，按 1—4 拿起对应物体，方向键移动，空格键松手。也可使用{classroom ? "记录中的“放入”按钮" : "下面的按钮"}把物体放入水中。</p>
+      {!classroom && <div className={styles.keyboardButtons}>{WATER_OBJECTS.map(object => <button type="button" key={object.id} onClick={() => drop([object.id])}>放入{object.name}</button>)}</div>}
+    </details>}
+    {classroom && <p className={styles.privacy}>仅在本页记录小组预测，不计个人积分。刷新或切换模式会清空本轮记录。</p>}
     <p className={styles.note}>这是浮力的简化模拟。使用干燥松木、实心钢球；橡皮泥船保持船口朝上，暂不模拟进水。</p>
   </section>;
 }

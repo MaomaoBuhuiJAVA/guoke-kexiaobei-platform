@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+import { prepareSpeechAudio, stopAudioPlayback } from "../lib/voice-session.ts";
 
 const component = fs.readFileSync(path.resolve("src/components/SciencePet.tsx"), "utf8");
 const home = fs.readFileSync(path.resolve("src/components/AgentHome.tsx"), "utf8");
@@ -9,7 +12,7 @@ const styles = fs.readFileSync(path.resolve("app/globals.css"), "utf8");
 
 test("uses the same 科小贝 chat from the focused home page", () => {
   assert.match(home, /import \{ SciencePet \} from "@\/components\/SciencePet"/);
-  assert.match(home, /<SciencePet\s*\/>/);
+  assert.match(home, /<SciencePet accountId=\{initialUser\?\.id\}\s*\/>/);
   assert.doesNotMatch(home, /className="pet-chat"/);
 });
 
@@ -63,46 +66,109 @@ test("keeps generated lesson plans readable inside the chat bubble", () => {
   assert.match(styles, /\.pet-message__markdown\s+ul,[\s\S]*?padding-left:\s*18px/);
 });
 
-test("renders trusted Dify output files as explicit download controls", () => {
+test("renders only validated image and document downloads", () => {
   assert.match(component, /files\?: AiChatOutputFile\[\];/);
-  assert.match(component, /import \{ buildAiChatDocumentDownloadUrl \} from "@\/lib\/ai-chat-download";/);
+  assert.match(component, /import \{[^}]*\bbuildAiChatDocumentDownloadUrl\b[^}]*\bbuildAiChatImageDownloadUrl\b[^}]*\} from "@\/lib\/ai-chat-download";/);
   assert.match(component, /message\.files\?\.length/);
   assert.match(component, /className="pet-message__output-files"/);
-  assert.match(component, /className="pet-message__output-file"/);
-  assert.match(component, /const downloadUrl = buildAiChatDocumentDownloadUrl\(file\);/);
-  assert.match(component, /href=\{downloadUrl\}/);
+  const files = component.slice(component.indexOf("message.files.map("), component.indexOf('className="pet-message__output-file-action"'));
+  assert.match(files, /const downloadUrl = file\.type === "image" \? buildAiChatImageDownloadUrl\(file\) : buildAiChatDocumentDownloadUrl\(file\);\s*if \(!downloadUrl\) return null;/);
+  assert.match(files, /<a\s+className="pet-message__output-file"\s+download\s+href=\{downloadUrl\}/);
   assert.doesNotMatch(component, /href=\{file\.url\}/);
-  assert.match(component, /download/);
-  assert.match(component, /aria-label=\{`下载文件 \$\{file\.name\}`\}/);
+  assert.match(files, /aria-label=\{`下载文件 \$\{file\.name\}`\}/);
   assert.match(styles, /\.pet-message__output-file\s*\{/);
 });
 
-test("rejects oversized attachments before creating a local preview", () => {
-  assert.match(component, /const MAX_ATTACHMENT_BYTES = 4 \* 1024 \* 1024;/);
-  assert.match(
-    component,
-    /if \(attachment\.size > MAX_ATTACHMENT_BYTES\) \{[\s\S]*?event\.currentTarget\.value = "";[\s\S]*?setAttachmentNotice\("附件不能超过 4MB，请压缩后重试。"\);[\s\S]*?return;/,
-  );
+// Exercise actual event handlers with fake browser resources, without evaluating
+// JSX or mounting the application. Select declarations by name, not source order.
+const source = ts.createSourceFile("SciencePet.tsx", component, ts.ScriptTarget.Latest, true);
+const declarations = new Map();
+function collect(node) {
+  if (ts.isFunctionDeclaration(node)) declarations.set(node.name.text, node.getText(source));
+  if (ts.isVariableDeclaration(node)) declarations.set(node.name.getText(source), "const " + node.getText(source) + ";");
+  ts.forEachChild(node, collect);
+}
+collect(source);
+function handler(name, dependencies, globals) {
+  const body = [...dependencies, name].map(key => {
+    assert.ok(declarations.has(key), "Missing SciencePet declaration: " + key);
+    return declarations.get(key);
+  }).join("\n");
+  const {outputText} = ts.transpileModule(body, {compilerOptions: {target:ts.ScriptTarget.ES2022}});
+  return runInNewContext(outputText + "\n" + name, globals);
+}
+
+async function selectAttachment(file, browser = {}) {
+  const state = {files: [file], value: file.name, previews: []};
+  const change = handler("handleAttachmentChange", [
+    "ATTACHMENT_MIME_BY_EXTENSION", "VIDEO_ATTACHMENT_EXTENSIONS", "ATTACHMENT_TYPE_MISMATCH_NOTICE",
+    "DIRECT_VIDEO_ATTACHMENT_NOTICE", "UNSUPPORTED_ATTACHMENT_NOTICE", "MAX_ATTACHMENT_BYTES",
+    "MAX_IMAGE_INPUT_BYTES", "VISION_IMAGE_TARGET_BYTES", "attachmentExtension", "attachmentValidationMessage",
+    "compressVisionImage",
+  ], {
+    File, attachmentPreviewUrlRef: {current: null},
+    URL: {createObjectURL: value => {state.previews.push(value); return "blob:photo";}},
+    setAttachmentPreviewUrl: value => {state.preview = value;},
+    setSelectedAttachment: value => {state.selected = value;},
+    setAttachmentNotice: value => {state.notice = value;},
+    ...browser,
+  });
+  await change({target: state, currentTarget: state});
+  return state;
+}
+
+test("rejects oversized originals and oversized compressed output before preview", async () => {
+  const mb = 1024 * 1024;
+  for (const [name,type,size,notice] of [
+    ["file.pdf","application/pdf",4*mb+1,/附件不能超过 4MB/],
+    ["file.png","image/png",12*mb+1,/图片不能超过 12MB/],
+    ["file.png","image/png",4*mb+1,/图片压缩后仍超过 4MB/],
+  ]) {
+    const result = await selectAttachment({name, type, size});
+    assert.equal(result.value, "");
+    assert.match(result.notice, notice);
+    assert.equal(result.selected, undefined);
+    assert.deepEqual(result.previews, []);
+  }
   assert.match(component, /className="pet-chat__attachment-notice" role="alert"/);
 });
 
-test("rejects direct video and MIME-extension conflicts before creating a local preview", () => {
-  assert.match(component, /const DIRECT_VIDEO_ATTACHMENT_NOTICE = "暂不支持直接上传视频，请先提取关键帧或整理文字记录后再上传。";/);
-  assert.match(component, /const ATTACHMENT_TYPE_MISMATCH_NOTICE = "附件类型与文件扩展名不一致，请重新选择原始文件。";/);
-  assert.match(component, /function attachmentValidationMessage\(attachment: File\)/);
-  assert.match(
-    component,
-    /const attachmentError = attachmentValidationMessage\(attachment\);[\s\S]*?if \(attachmentError\) \{[\s\S]*?event\.currentTarget\.value = "";[\s\S]*?setAttachmentNotice\(attachmentError\);[\s\S]*?return;/,
-  );
+test("rejects direct video and MIME-extension conflicts before creating a local preview", async () => {
+  for (const [name, type, notice] of [
+    ["clip.mp4", "", /暂不支持直接上传视频/],
+    ["clip.png", "video/mp4", /暂不支持直接上传视频/],
+    ["lesson.pdf", "image/png", /附件类型与文件扩展名不一致/],
+  ]) {
+    const result = await selectAttachment({name, type, size: 40});
+    assert.equal(result.value,"");
+    assert.match(result.notice,notice);
+    assert.equal(result.selected,undefined);
+    assert.deepEqual(result.previews,[]);
+  }
 });
 
-test("normalizes undersized images before submitting them to the visual analysis route", () => {
-  assert.match(component, /const VISION_MIN_IMAGE_EDGE = 512;/);
-  assert.match(component, /async function normalizeSmallImageForVision\(attachment: File\): Promise<File>/);
-  assert.match(component, /context\.fillStyle = "#ffffff";/);
-  assert.match(component, /canvas\.toBlob\(resolve, "image\/jpeg", 0\.9\)/);
-  assert.match(component, /const visionAttachment = await normalizeSmallImageForVision\(attachment\);/);
-  assert.match(component, /setSelectedAttachment\(visionAttachment\);/);
+// Native vision accepts small images directly (see native-workflow/attachments.test.ts).
+// Validate that the preview and the sent file always refer to the same bytes.
+test("preserves small originals and scales down large images for vision", async () => {
+  const small = new File(["small"],"tiny.png",{type:"image/png"});
+  const direct = await selectAttachment(small);
+  assert.equal(direct.selected,small);
+  assert.deepEqual(direct.previews,[small]);
+  let closed = false;
+  const bitmap = {width:3600,height:2400,close:()=>{closed=true;}};
+  const canvas = {
+    getContext:()=>({drawImage:(...args)=>{canvas.drawn=args;}}),
+    toBlob:(done,type)=>done(new Blob(["compressed"],{type})),
+  };
+  const reduced = await selectAttachment({name:"photo.jpg",type:"image/jpeg",size:5_000_000}, {
+    createImageBitmap:async()=>bitmap, document:{createElement:()=>canvas},
+  });
+  assert.deepEqual(canvas.drawn, [bitmap,0,0,1800,1200]);
+  assert.ok(closed);
+  assert.equal(reduced.selected.name,"photo.webp");
+  assert.equal(reduced.selected.type,"image/webp");
+  assert.equal(await reduced.selected.text(),"compressed");
+  assert.deepEqual(reduced.previews,[reduced.selected]);
 });
 
 test("adds assistant-only copy and Xunfei speech actions without changing user bubbles", () => {
@@ -147,12 +213,42 @@ test("uses a stable voice cleanup callback when the chat component unmounts", ()
   assert.match(component, /\[stopAllVoice\]/);
 });
 
-test("releases a rejected audio play only when that audio is still current", () => {
-  assert.match(component, /let audio: HTMLAudioElement \| null = null;/);
-  assert.match(
-    component,
-    /catch \{\s*const shouldReportPlayFailure = !controller\.signal\.aborted;[\s\S]*?if \(audio && audioRef\.current === audio\) \{\s*stopActiveAudio\(\);\s*\}[\s\S]*?if \(shouldReportPlayFailure\) \{/,
-  );
+function playback(playSpeechClip) {
+  const state = {
+    AbortController, Audio: class {}, prepareSpeechAudio, stopAudioPlayback, playSpeechClip,
+    ttsAbortRef:{}, audioRef:{}, audioObjectUrlRef:{}, callAudioElementRef:{},
+    speakerEnabledRef:{current:true}, isCurrentVoiceCall:()=>true, stopActiveAudio:()=>{},
+    setCallNotice: value => {state.notice=value;},
+    URL:{createObjectURL:()=>"blob:old", revokeObjectURL:url=>state.revoked.push(url)}, revoked:[],
+  };
+  state.play = handler("playSpeech", ["toSpeechText"], state);
+  return state;
+}
+
+test("releases a rejected audio play only when the clip and URL are still current", async () => {
+  for (const superseded of [false,true]) {
+    const state = playback(async audio=>{
+      if (superseded) {
+        // iOS can reuse the same audio element for a later clip.
+        state.ttsAbortRef.current.abort();
+        state.audioObjectUrlRef.current="blob:new";
+        audio.src="blob:new";
+      }
+      throw new Error("autoplay rejected");
+    });
+    assert.equal(await state.play("测试",{audioBlob:new Blob(),callSessionId:1}), false);
+    if (superseded) {
+      assert.equal(state.audioRef.current.src,"blob:new");
+      assert.equal(state.audioObjectUrlRef.current,"blob:new");
+      assert.deepEqual(state.revoked,[]);
+      assert.equal(state.notice,undefined);
+    } else {
+      assert.equal(state.audioRef.current,null);
+      assert.equal(state.audioObjectUrlRef.current,null);
+      assert.deepEqual(state.revoked,["blob:old"]);
+      assert.match(state.notice,/语音暂时不可用/);
+    }
+  }
 });
 
 test("ignores stale recognition callbacks and applies call errors only to the current session", () => {
@@ -198,38 +294,45 @@ test("stops active call audio before unmuting into a fresh listening session", (
   );
 });
 
-test("cleans active voice work when the pet button closes the chat", () => {
-  assert.match(
-    component,
-    /function handlePetClick\(\) \{\s*if \(suppressClickRef\.current\) \{[\s\S]*?\}\s*if \(open\) \{\s*stopAllVoice\(\);\s*setOpen\(false\);\s*return;/,
-  );
+test("cleans active voice work and pending lesson metadata when the pet button closes the chat", () => {
+  const actions = [];
+  const pendingLessonPlanRef = {current:{title:"沉浮"}};
+  const click = handler("handlePetClick",[],{
+    open:true, suppressClickRef:{current:false}, pendingLessonPlanRef,
+    stopAllVoice:()=>actions.push("stop"), setOpen:value=>actions.push(value),
+  });
+  click();
+  assert.deepEqual(actions,["stop",false]);
+  assert.equal(pendingLessonPlanRef.current,null);
 });
 
-test("uses the real floating pet sprite inside the merged call card", () => {
-  assert.match(component, /className="pet-call__pet-stage"/);
-  assert.match(component, /className="science-pet__sprite pet-call__pet"/);
-  assert.match(component, /style=\{spriteStyle\}/);
-  assert.match(styles, /\.pet-call__pet\s*\{[\s\S]*?image-rendering:\s*auto/);
+const sprite = fs.readFileSync(path.resolve("src/components/KexiaobeiSprite.tsx"),"utf8");
+
+test("uses the same animated pet and motion state inside the call and on the floating button", () => {
+  assert.match(component,/className="pet-call__pet-stage"[\s\S]*?<KexiaobeiSprite className="pet-call__pet" state=\{animationState\} \/>/);
+  assert.match(component,/onClick=\{handlePetClick\}[\s\S]*?<KexiaobeiSprite state=\{animationState\} \/>/);
+  assert.match(sprite,/science-pet__sprite \$\{className\}/);
+  assert.match(styles,/\.pet-call__pet\s*\{[\s\S]*?image-rendering:\s*auto/);
 });
 
-test("uses the supplied six-by-eight 科小贝 science sprite without a checkerboard backdrop", () => {
-  assert.match(component, /const spriteColumns = 6;/);
-  assert.match(component, /const spriteRows = 8;/);
-  assert.match(component, /idle:\s*\{ row: 0,/);
-  assert.match(component, /"running-right":\s*\{ row: 1,/);
-  assert.match(component, /"running-left":\s*\{ row: 2,/);
-  assert.match(component, /waiting:\s*\{ row: 4,/);
-  assert.match(component, /moving:\s*\{ row: 5,/);
-  assert.match(component, /working:\s*\{ row: 6,/);
-  assert.match(component, /visibleFrame \/ \(spriteColumns - 1\)/);
-  assert.match(component, /animation\.row \/ \(spriteRows - 1\)/);
-  assert.match(component, /aria-label="科小贝科学实验员"/);
-  assert.match(component, /title="拖动科小贝，点击开始对话"/);
-  assert.match(styles, /background-image:\s*url\("\/assets\/kexiaobei-lab-spritesheet-v3\.png"\)/);
-  assert.match(styles, /background-size:\s*600%\s+800%/);
-  assert.match(styles, /image-rendering:\s*auto/);
-  assert.doesNotMatch(styles, /seedy-spritesheet-v10\.webp/);
-  assert.ok(fs.existsSync(path.resolve("public/assets/kexiaobei-lab-spritesheet-v3.png")));
+test("ships the original 科小贝 artwork as transparent WebP animations with reduced-motion posters", () => {
+  const assets = path.resolve("public/assets/pet-motion-v4");
+  const manifest = JSON.parse(fs.readFileSync(path.join(assets,"manifest.json"),"utf8"));
+  assert.match(manifest.source,/kexiaobei-lab-spritesheet-v3\.png$/);
+  assert.match(sprite,/\/assets\/pet-motion-v4\/\$\{state\}/);
+  assert.match(sprite,/<source media="\(prefers-reduced-motion: reduce\)" srcSet=\{`\$\{asset\}-poster\.webp`\}/);
+  assert.match(sprite,/aria-label=\{labels\[state\]\}/);
+  assert.match(component,/title="拖动科小贝，点击开始对话"/);
+  assert.doesNotMatch(styles,/seedy-spritesheet-v10\.webp/);
+  for (const state of ["idle","running-right","running-left","waiting","speaking","moving","working"]) {
+    const animation = fs.readFileSync(path.join(assets, state+".webp"));
+    const poster = fs.readFileSync(path.join(assets, state+"-poster.webp"));
+    assert.equal(animation.length,manifest.states[state].bytes);
+    assert.equal(animation.toString("ascii",8,16),"WEBPVP8X");
+    assert.equal(animation[20]&0x12,0x12, state+" must have transparency and animation flags");
+    assert.ok(animation.includes("ANMF"));
+    assert.equal(poster.toString("ascii",8,12),"WEBP");
+  }
 });
 
 test("uses the scoped Uiverse ghost loader instead of the square typing dots", () => {
@@ -272,11 +375,16 @@ test("starts each new voice turn with a fresh reply while retaining the latest c
   assert.match(component, /const history = messagesRef\.current\.filter\(message => message\.text\.trim\(\)\)\.slice\(-6\)\.map\(\(message\) => \(\{/);
 });
 
-test("uses the latest call speaker setting when a later TTS response begins", () => {
-  assert.match(component, /const speakerEnabledRef = useRef\(true\);/);
-  assert.match(component, /audio\.muted = options\.callSessionId !== undefined && !speakerEnabledRef\.current;/);
-  assert.match(component, /speakerEnabledRef\.current = true;\s*setSpeakerEnabled\(true\);/);
-  assert.match(component, /const nextEnabled = !speakerEnabledRef\.current;\s*speakerEnabledRef\.current = nextEnabled;/);
+test("uses the latest call speaker setting for every subsequent TTS clip", async () => {
+  const muted = [];
+  const state = playback(async audio=>{muted.push(audio.muted);return true;});
+  const toggle = handler("toggleCallSpeaker",[],{...state, callSpeechQueueRef:{},setSpeakerEnabled:()=>{}});
+  for (let i=0;i<3;i++) {
+    await state.play("你好",{audioBlob:new Blob(),callSessionId:1});
+    toggle();
+  }
+  assert.deepEqual(muted,[false,true,false]);
+  assert.match(component,/speakerEnabledRef\.current = true;\s*setSpeakerEnabled\(true\);/);
 });
 
 test("keeps the supplied floating pixel-loader compact inside a message bubble and recolored leaf green", () => {

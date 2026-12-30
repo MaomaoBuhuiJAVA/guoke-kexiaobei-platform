@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { assistantDisplayText } from "../lib/assistant-display-text.ts";
 
 const component = fs.readFileSync(path.resolve("src/components/SciencePet.tsx"), "utf8");
 const cardPath = path.resolve("src/components/AgentResultCard.tsx");
 const card = fs.existsSync(cardPath) ? fs.readFileSync(cardPath, "utf8") : "";
-const displayText = fs.readFileSync(path.resolve("src/lib/assistant-display-text.ts"), "utf8");
 const styles = fs.readFileSync(path.resolve("app/globals.css"), "utf8");
 
 test("renders a compact Chinese card for every structured result kind", () => {
@@ -32,11 +32,12 @@ test("keeps structured results attached to assistant messages and stream updates
   assert.match(component, /<AgentResultCard\s+result=\{message\.agentResult\}/);
 });
 
-test("does not render the same Tongyi cover image twice", () => {
-  assert.match(component, /import\s+\{\s*assistantDisplayText\s*\}\s+from\s+["']@\/lib\/assistant-display-text["']/);
-  assert.match(component, /assistantDisplayText\(message\.text, message\.agentResult\?\.kind\)/);
-  assert.match(displayText, /kind\s*===\s*["']poetry_cover["']/);
-  assert.match(displayText, /displayText\.replace\(markdownImage,\s*["']{2}\)/);
+test("renders the generated cover in the result card, not twice in the chat bubble", () => {
+  assert.match(component, /<Markdown>\{assistantDisplayText\(message\.text, message\.agentResult\?\.kind\)\}<\/Markdown>/);
+  const markdown = "作品说明\n\n![科学诗封面](/cover.webp)";
+  assert.equal(assistantDisplayText(markdown, "poetry_cover"), "作品说明");
+  assert.equal(assistantDisplayText(markdown), markdown);
+  assert.match(card, /src=\{result\.cover_url\}/);
 });
 
 test("keeps result cards visually subordinate to the existing chat bubble", () => {
