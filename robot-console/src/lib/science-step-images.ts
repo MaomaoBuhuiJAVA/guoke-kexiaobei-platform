@@ -47,7 +47,8 @@ export function orderedExperimentImages(resources: ScienceResource[]) {
         Boolean(resource.publicPath) &&
         experimentImageRole(resource) !== "video",
     )
-    .toSorted((left, right) => {
+    // filter creates a fresh array. Use sort for older embedded browsers.
+    .sort((left, right) => {
       const rankDifference = imageRank(left.resource) - imageRank(right.resource);
       if (rankDifference) return rankDifference;
       const orderDifference = imageOrder(left.resource) - imageOrder(right.resource);

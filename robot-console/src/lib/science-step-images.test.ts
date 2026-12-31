@@ -22,6 +22,21 @@ function image(title: string, publicPath: string): ScienceResource {
 }
 
 describe("orderedExperimentImages", () => {
+  it("renders empty and populated image lists in WebViews without toSorted", () => {
+    const step = image("操作步骤 1", "/step.png");
+    const material = image("材料准备 1", "/material.png");
+    const resources = [step, material];
+    const descriptor = Object.getOwnPropertyDescriptor(Array.prototype, "toSorted");
+    try {
+      Reflect.deleteProperty(Array.prototype, "toSorted");
+      expect(orderedExperimentImages([])).toEqual([]);
+      expect(orderedExperimentImages(resources)).toEqual([material, step]);
+      expect(resources).toEqual([step, material]);
+    } finally {
+      if (descriptor) Object.defineProperty(Array.prototype, "toSorted", descriptor);
+    }
+  });
+
   it("keeps only public images and orders step images by their numeric title", () => {
     const resources = [
       image("河豚 · 图片 10", "/science-assets/experiments/10.png"),
