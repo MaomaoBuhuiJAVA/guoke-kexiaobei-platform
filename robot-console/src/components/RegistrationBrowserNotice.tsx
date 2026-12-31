@@ -2,33 +2,18 @@
 
 import {usePathname} from "next/navigation";
 import {useEffect, useRef} from "react";
+import {remember, wasShown} from "@/lib/registration-notice";
 import styles from "./RegistrationBrowserNotice.module.css";
-
-const noticeKey = "guoke.registration-browser-notice.v1";
-
-function wasShown() {
-  try {
-    if (window.localStorage.getItem(noticeKey) === "1") return true;
-  } catch { /* Some browsers restrict local storage. */ }
-  return document.cookie.split(";").some(cookie => cookie.trim() === `${noticeKey}=1`);
-}
-
-function remember() {
-  try {
-    window.localStorage.setItem(noticeKey, "1");
-  } catch {
-    document.cookie = `${noticeKey}=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure`;
-  }
-}
 
 export function RegistrationBrowserNotice() {
   const pathname = usePathname();
   const inGames = pathname === "/games" || pathname.startsWith("/games/");
   const dialog = useRef<HTMLDialogElement>(null);
   const dismiss = useRef<HTMLButtonElement>(null);
+  const shownOnPage = useRef(false);
 
   useEffect(() => {
-    if (inGames || wasShown()) return;
+    if (inGames || shownOnPage.current || wasShown()) return;
     let cancelled = false;
 
     async function showForVisitor() {
@@ -45,6 +30,7 @@ export function RegistrationBrowserNotice() {
         element.setAttribute("open", "");
         dismiss.current?.focus();
       }
+      shownOnPage.current = true;
       remember();
     }
 
